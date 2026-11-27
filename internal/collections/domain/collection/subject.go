@@ -83,6 +83,7 @@ type Subject struct {
 	comment string
 	privacy CollectPrivacy
 	tags    []string
+	tagsSet bool
 	vols    uint32
 	eps     uint32
 }
@@ -125,11 +126,6 @@ func (s *Subject) UpdateComment(comment string) error {
 }
 
 func (s *Subject) UpdateTags(tags []string) error {
-	if tags == nil {
-		s.tags = nil
-		return nil
-	}
-
 	tags = slice.Map(tags, strings.TrimSpace)
 
 	if lo.ContainsBy(tags, func(item string) bool { return !dam.AllPrintableChar(item) }) {
@@ -143,7 +139,11 @@ func (s *Subject) UpdateTags(tags []string) error {
 	// tag_name 会被旧站模板原样输出，必须与 dam.ValidateTag 的过滤规则保持一致
 	tags = lo.Filter(tags, func(item string, _ int) bool { return dam.ValidateTag(item) })
 
-	s.tags = lo.Uniq(tags)
+	s.tags = nil
+	if len(tags) != 0 {
+		s.tags = lo.Uniq(tags)
+	}
+	s.tagsSet = true
 
 	return nil
 }
