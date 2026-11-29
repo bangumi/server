@@ -17,7 +17,10 @@ package index
 import (
 	"context"
 	"errors"
+	"html"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/trim21/errgo"
@@ -80,7 +83,11 @@ func (r mysqlRepo) Get(ctx context.Context, id model.IndexID) (model.Index, erro
 }
 
 func (r mysqlRepo) New(ctx context.Context, i *model.Index) error {
-	dao := modelToDAO(i)
+	title, err := escapeIndexTitle(i.Title)
+	if err != nil {
+		return err
+	}
+	dao := modelToDAO(i, title)
 	if err := r.q.Index.WithContext(ctx).Create(dao); err != nil {
 		return errgo.Wrap(err, "failed to create index in db")
 	}
@@ -89,6 +96,10 @@ func (r mysqlRepo) New(ctx context.Context, i *model.Index) error {
 }
 
 func (r mysqlRepo) Update(ctx context.Context, id model.IndexID, title string, desc string) error {
+	title, err := escapeIndexTitle(title)
+	if err != nil {
+		return err
+	}
 	query := r.q.Index.WithContext(ctx)
 	result, err := query.Where(
 		r.q.Index.ID.Eq(id),
@@ -354,11 +365,20 @@ func daoToModel(index *dao.Index) *model.Index {
 	}
 }
 
-func modelToDAO(index *model.Index) *dao.Index {
+func escapeIndexTitle(title string) (string, error) {
+	// The private API's lodash decoder recognizes &quot; for double quotes.
+	escaped := strings.ReplaceAll(html.EscapeString(title), "&#34;", "&quot;")
+	if utf8.RuneCountInString(escaped) > 80 { // chii_index.idx_title is VARCHAR(80).
+		return "", errgo.MsgNoTrace(gerr.ErrInput, "escaped index title exceeds 80 characters")
+	}
+	return escaped, nil
+}
+
+func modelToDAO(index *model.Index, title string) *dao.Index {
 	return &dao.Index{
 		ID:          index.ID,
 		Type:        0,
-		Title:       index.Title,
+		Title:       title,
 		Desc:        index.Description,
 		CreatorID:   index.CreatorID,
 		CreatedTime: int32(index.CreatedAt.Unix()),

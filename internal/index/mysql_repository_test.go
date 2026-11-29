@@ -130,7 +130,7 @@ func TestMysqlRepo_NewIndex(t *testing.T) {
 
 	index := &model.Index{
 		ID:          0,
-		Title:       "test",
+		Title:       `目录 "<片段>" & '参考'`,
 		Description: "Test Index",
 		CreatorID:   382951,
 		CreatedAt:   now,
@@ -143,12 +143,13 @@ func TestMysqlRepo_NewIndex(t *testing.T) {
 	err := repo.New(context.Background(), index)
 	require.NoError(t, err)
 	require.NotEqualValues(t, 0, index.ID)
+	t.Cleanup(func() { require.NoError(t, repo.Delete(context.Background(), index.ID)) })
 
 	i, err := repo.Get(context.Background(), index.ID)
 	require.NoError(t, err)
 
 	require.EqualValues(t, 382951, i.CreatorID)
-	require.EqualValues(t, "test", i.Title)
+	require.Equal(t, "目录 &quot;&lt;片段&gt;&quot; &amp; &#39;参考&#39;", i.Title)
 	require.EqualValues(t, "Test Index", i.Description)
 	require.EqualValues(t, now.Truncate(time.Second), i.CreatedAt)
 	require.EqualValues(t, now.Truncate(time.Second), i.UpdatedAt)
@@ -178,13 +179,13 @@ func TestMysqlRepo_UpdateIndex(t *testing.T) {
 	require.NoError(t, err)
 
 	// update index information
-	err = repo.Update(ctx, 15045, "日本动画", "日本动画的介绍")
+	err = repo.Update(ctx, index.ID, "日本动画 & 资料", "日本动画的介绍")
 	require.NoError(t, err)
 
 	// check updated index information
-	i, err := repo.Get(ctx, 15045)
+	i, err := repo.Get(ctx, index.ID)
 	require.NoError(t, err)
-	require.EqualValues(t, "日本动画", i.Title)
+	require.Equal(t, "日本动画 &amp; 资料", i.Title)
 	require.EqualValues(t, "日本动画的介绍", i.Description)
 
 	_ = repo.Delete(ctx, index.ID)
