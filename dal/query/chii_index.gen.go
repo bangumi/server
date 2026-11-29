@@ -29,7 +29,7 @@ func newIndex(db *gorm.DB, opts ...gen.DOOption) index {
 	_index.ALL = field.NewAsterisk(tableName)
 	_index.ID = field.NewUint32(tableName, "idx_id")
 	_index.Type = field.NewUint8(tableName, "idx_type")
-	_index.Title = field.NewString(tableName, "idx_title")
+	_index.Title = field.NewField(tableName, "idx_title")
 	_index.Desc = field.NewString(tableName, "idx_desc")
 	_index.ReplyCount = field.NewUint32(tableName, "idx_replies")
 	_index.SubjectCount = field.NewUint32(tableName, "idx_subject_total")
@@ -52,7 +52,7 @@ type index struct {
 	ALL          field.Asterisk
 	ID           field.Uint32 // 自动id
 	Type         field.Uint8
-	Title        field.String // 标题
+	Title        field.Field  // 标题
 	Desc         field.String // 简介
 	ReplyCount   field.Uint32 // 回复数
 	SubjectCount field.Uint32 // 内含条目总数
@@ -81,7 +81,7 @@ func (i *index) updateTableName(table string) *index {
 	i.ALL = field.NewAsterisk(table)
 	i.ID = field.NewUint32(table, "idx_id")
 	i.Type = field.NewUint8(table, "idx_type")
-	i.Title = field.NewString(table, "idx_title")
+	i.Title = field.NewField(table, "idx_title")
 	i.Desc = field.NewString(table, "idx_desc")
 	i.ReplyCount = field.NewUint32(table, "idx_replies")
 	i.SubjectCount = field.NewUint32(table, "idx_subject_total")

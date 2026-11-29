@@ -17,6 +17,7 @@ package index_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -127,10 +128,11 @@ func TestMysqlRepo_NewIndex(t *testing.T) {
 	// 存入的时间戳是 int32 类型， nanosecond 会被忽略掉
 	// TODO: 数据库时间戳是否应该改成 uint32 或者 uint64 类型
 	now := time.Now()
+	const title = `目录 "<片段>" & '参考' &quot;`
 
 	index := &model.Index{
 		ID:          0,
-		Title:       `目录 "<片段>" & '参考'`,
+		Title:       title,
 		Description: "Test Index",
 		CreatorID:   382951,
 		CreatedAt:   now,
@@ -148,8 +150,13 @@ func TestMysqlRepo_NewIndex(t *testing.T) {
 	i, err := repo.Get(context.Background(), index.ID)
 	require.NoError(t, err)
 
+	db := test.GetGorm(t)
+	var storedTitle string
+	require.NoError(t, db.Raw("SELECT idx_title FROM chii_index WHERE idx_id = ?", index.ID).Scan(&storedTitle).Error)
+	require.Equal(t, "目录 &quot;&lt;片段&gt;&quot; &amp; &#39;参考&#39; &amp;quot;", storedTitle)
+
 	require.EqualValues(t, 382951, i.CreatorID)
-	require.Equal(t, "目录 &quot;&lt;片段&gt;&quot; &amp; &#39;参考&#39;", i.Title)
+	require.Equal(t, title, i.Title)
 	require.EqualValues(t, "Test Index", i.Description)
 	require.EqualValues(t, now.Truncate(time.Second), i.CreatedAt)
 	require.EqualValues(t, now.Truncate(time.Second), i.UpdatedAt)
@@ -178,15 +185,19 @@ func TestMysqlRepo_UpdateIndex(t *testing.T) {
 	err := repo.New(ctx, index)
 	require.NoError(t, err)
 
-	// update index information
-	err = repo.Update(ctx, index.ID, "日本动画 & 资料", "日本动画的介绍")
-	require.NoError(t, err)
+	const title = `日本动画 & "资料"`
+	require.NoError(t, repo.Update(ctx, index.ID, title, "日本动画的介绍"))
+	require.ErrorIs(t, repo.Update(ctx, index.ID, strings.Repeat("&", 17), "ignored"), gerr.ErrInput)
 
-	// check updated index information
 	i, err := repo.Get(ctx, index.ID)
 	require.NoError(t, err)
-	require.Equal(t, "日本动画 &amp; 资料", i.Title)
+	require.Equal(t, title, i.Title)
 	require.EqualValues(t, "日本动画的介绍", i.Description)
+
+	db := test.GetGorm(t)
+	var storedTitle string
+	require.NoError(t, db.Raw("SELECT idx_title FROM chii_index WHERE idx_id = ?", index.ID).Scan(&storedTitle).Error)
+	require.Equal(t, "日本动画 &amp; &quot;资料&quot;", storedTitle)
 
 	_ = repo.Delete(ctx, index.ID)
 }

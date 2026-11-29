@@ -252,6 +252,7 @@ func main() {
 	g.ApplyBasic(g.GenerateModelAs("chii_index", "Index",
 		gen.FieldTrimPrefix("idx_"),
 		gen.FieldType("idx_id", "uint32"),
+		gen.FieldType("idx_title", "utiltype.HTMLEscapedString"),
 		gen.FieldType("idx_uid", userIDTypeString),
 		gen.FieldType("idx_collects", "uint32"),
 		// 变量重命名
