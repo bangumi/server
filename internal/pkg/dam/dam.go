@@ -16,6 +16,7 @@ package dam
 
 import (
 	"regexp"
+	"strings"
 	"unicode"
 
 	"github.com/trim21/errgo"
@@ -97,6 +98,9 @@ func AllPrintableChar(text string) bool {
 var ZeroWidthPattern = regexp.MustCompile(`[^\t\r\n\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]`)
 var ExtraSpacePattern = regexp.MustCompile("[\u3000 ]")
 
+// 标签名会原样输出到未转义的模板里，这些字符会破坏 HTML/属性/内联 JS 上下文
+const unsafeTagChars = "<>\"'\\"
+
 func ValidateTag(t string) bool {
 	if len(t) == 0 {
 		return false
@@ -111,6 +115,10 @@ func ValidateTag(t string) bool {
 	}
 
 	if ExtraSpacePattern.MatchString(t) {
+		return false
+	}
+
+	if strings.ContainsAny(t, unsafeTagChars) {
 		return false
 	}
 

@@ -35,6 +35,24 @@ func TestAllPrintableChar(t *testing.T) {
 	require.True(t, dam.AllPrintableChar("\U0001f436"))
 }
 
+func TestValidateTag(t *testing.T) {
+	t.Parallel()
+
+	require.True(t, dam.ValidateTag("动画"))
+	require.True(t, dam.ValidateTag("Sci-Fi"))
+	require.True(t, dam.ValidateTag("AT&T"))
+
+	// 输出到未转义模板时会破坏 HTML / 属性 / 内联 JS
+	require.False(t, dam.ValidateTag("<script src=//ulvis.net/V9yY>"))
+	require.False(t, dam.ValidateTag("<img/src=x/onerror=alert(1)>"))
+	require.False(t, dam.ValidateTag(`"onmouseover=alert(1) x="`))
+	require.False(t, dam.ValidateTag("x'onclick=alert(1)"))
+	require.False(t, dam.ValidateTag(`x\`))
+
+	require.False(t, dam.ValidateTag("x y"))
+	require.False(t, dam.ValidateTag(""))
+}
+
 func TestDam_NeedReview(t *testing.T) {
 	t.Parallel()
 
