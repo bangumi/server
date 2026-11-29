@@ -140,6 +140,9 @@ func (s *Subject) UpdateTags(tags []string) error {
 		tags[i] = norm.NFKC.String(tag)
 	}
 
+	// tag_name 会被旧站模板原样输出，必须与 dam.ValidateTag 的过滤规则保持一致
+	tags = lo.Filter(tags, func(item string, _ int) bool { return dam.ValidateTag(item) })
+
 	s.tags = lo.Uniq(tags)
 
 	return nil

@@ -33,7 +33,7 @@ func newRevisionHistory(db *gorm.DB, opts ...gen.DOOption) revisionHistory {
 	_revisionHistory.TextID = field.NewUint32(tableName, "rev_text_id")
 	_revisionHistory.CreatedTime = field.NewUint32(tableName, "rev_dateline")
 	_revisionHistory.CreatorID = field.NewUint32(tableName, "rev_creator")
-	_revisionHistory.Summary = field.NewString(tableName, "rev_edit_summary")
+	_revisionHistory.Summary = field.NewField(tableName, "rev_edit_summary")
 
 	_revisionHistory.fillFieldMap()
 
@@ -50,7 +50,7 @@ type revisionHistory struct {
 	TextID      field.Uint32
 	CreatedTime field.Uint32
 	CreatorID   field.Uint32
-	Summary     field.String
+	Summary     field.Field
 
 	fieldMap map[string]field.Expr
 }
@@ -73,7 +73,7 @@ func (r *revisionHistory) updateTableName(table string) *revisionHistory {
 	r.TextID = field.NewUint32(table, "rev_text_id")
 	r.CreatedTime = field.NewUint32(table, "rev_dateline")
 	r.CreatorID = field.NewUint32(table, "rev_creator")
-	r.Summary = field.NewString(table, "rev_edit_summary")
+	r.Summary = field.NewField(table, "rev_edit_summary")
 
 	r.fillFieldMap()
 

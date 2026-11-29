@@ -14,7 +14,7 @@ const TableNameMember = "chii_members"
 type Member struct {
 	ID            uint32                     `gorm:"column:uid;type:mediumint(8) unsigned;primaryKey;autoIncrement:true" json:""`
 	Username      string                     `gorm:"column:username;type:char(15);not null" json:""`
-	Nickname      string                     `gorm:"column:nickname;type:varchar(30);not null" json:""`
+	Nickname      utiltype.HTMLEscapedString `gorm:"column:nickname;type:varchar(30);not null" json:""`
 	Avatar        string                     `gorm:"column:avatar;type:varchar(255);not null" json:""`
 	Groupid       uint8                      `gorm:"column:groupid;type:smallint(6) unsigned;not null" json:""`
 	Regdate       int64                      `gorm:"column:regdate;type:int(10) unsigned;not null" json:""`

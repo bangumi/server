@@ -159,6 +159,7 @@ func main() {
 
 	modelField := g.GenerateModelAs("chii_memberfields", "MemberField",
 		gen.FieldType("uid", userIDTypeString),
+		gen.FieldType("site", "utiltype.HTMLEscapedString"),
 		gen.FieldType("privacy", "[]byte"),
 		gen.FieldIgnore("index_sort"),
 		gen.FieldIgnore("user_agent"),
@@ -188,6 +189,7 @@ func main() {
 		gen.FieldIgnore("img_chart"),
 
 		gen.FieldType("uid", userIDTypeString),
+		gen.FieldType("nickname", "utiltype.HTMLEscapedString"),
 		gen.FieldType("sign", "utiltype.HTMLEscapedString"),
 		gen.FieldType("regdate", "int64"),
 		gen.FieldType("password_crypt", "[]byte"),
@@ -361,6 +363,9 @@ func main() {
 		gen.FieldType("ep_id", episodeIDTypeString),
 		gen.FieldType("ep_type", episodeTypeTypeString),
 		gen.FieldType("ep_subject_id", subjectIDTypeString),
+		gen.FieldType("ep_name", "utiltype.HTMLEscapedString"),
+		gen.FieldType("ep_name_cn", "utiltype.HTMLEscapedString"),
+		gen.FieldType("ep_online", "utiltype.HTMLEscapedString"),
 		gen.FieldRelate(field.BelongsTo, "Subject", modelSubject, &field.RelateConfig{
 			GORMTag: field.GormTag{"foreignKey": []string{"ep_subject_id"}, "references": []string{"subject_id"}},
 		}),
@@ -394,6 +399,10 @@ func main() {
 		gen.FieldRename("rev_creator", "CreatorID"),
 		gen.FieldType("rev_creator", userIDTypeString),
 		gen.FieldType("rev_subject_id", subjectIDTypeString),
+		gen.FieldType("rev_name", "utiltype.HTMLEscapedString"),
+		gen.FieldType("rev_name_cn", "utiltype.HTMLEscapedString"),
+		gen.FieldType("rev_field_infobox", "utiltype.HTMLEscapedString"),
+		gen.FieldType("rev_edit_summary", "utiltype.HTMLEscapedString"),
 		gen.FieldRelate(field.BelongsTo, "Subject", modelSubject, &field.RelateConfig{
 			GORMTag: field.GormTag{"foreignKey": []string{"rev_subject_id"}, "references": []string{"subject_id"}},
 		}),
@@ -463,6 +472,7 @@ func main() {
 	g.ApplyBasic(g.GenerateModelAs("chii_index_related", "IndexSubject",
 		gen.FieldTrimPrefix("idx_rlt_"),
 		gen.FieldType("idx_rlt_type", "uint8"),
+		gen.FieldType("idx_rlt_comment", "utiltype.HTMLEscapedString"),
 		gen.FieldRelate(field.BelongsTo, "Subject", modelSubject, &field.RelateConfig{
 			GORMTag: field.GormTag{"foreignKey": []string{"idx_rlt_sid"}, "references": []string{"subject_id"}},
 		}),
@@ -486,6 +496,7 @@ func main() {
 	g.ApplyBasic(g.GenerateModelAs("chii_rev_history", "RevisionHistory",
 		gen.FieldTrimPrefix("rev_"),
 		gen.FieldRename("rev_edit_summary", "Summary"),
+		gen.FieldType("rev_edit_summary", "utiltype.HTMLEscapedString"),
 		gen.FieldRename("rev_dateline", createdTime),
 		gen.FieldRename("rev_creator", "CreatorID"),
 		gen.FieldType("rev_creator", userIDTypeString),

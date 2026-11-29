@@ -52,7 +52,7 @@ func (m mysqlRepo) GetFullUser(ctx context.Context, userID model.UserID) (FullUs
 
 	return FullUser{
 		UserName:         u.Username,
-		NickName:         u.Nickname,
+		NickName:         string(u.Nickname),
 		UserGroup:        u.Groupid,
 		Avatar:           u.Avatar,
 		Sign:             string(u.Sign),
@@ -165,7 +165,7 @@ func (m mysqlRepo) GetFieldsByIDs(ctx context.Context,
 		privacySettings.Unmarshal(user.Fields.Privacy)
 		r[user.Fields.UID] = Fields{
 			UID:  user.Fields.UID,
-			Site: user.Fields.Site,
+			Site: string(user.Fields.Site),
 			Bio:  user.Fields.Bio,
 			BlockList: slice.MapFilter(gstr.Split(user.Fields.Blocklist, ","), func(s string) (model.UserID, bool) {
 				id, err := gstr.ParseUint32(s)
@@ -184,7 +184,7 @@ func (m mysqlRepo) GetFieldsByIDs(ctx context.Context,
 func fromDao(m *dao.Member) User {
 	return User{
 		UserName:         m.Username,
-		NickName:         m.Nickname,
+		NickName:         string(m.Nickname),
 		UserGroup:        m.Groupid,
 		Avatar:           m.Avatar,
 		Sign:             string(m.Sign),

@@ -34,7 +34,7 @@ func newIndexSubject(db *gorm.DB, opts ...gen.DOOption) indexSubject {
 	_indexSubject.SubjectID = field.NewUint32(tableName, "idx_rlt_sid")
 	_indexSubject.Order = field.NewUint32(tableName, "idx_rlt_order")
 	_indexSubject.Award = field.NewString(tableName, "idx_rlt_award")
-	_indexSubject.Comment = field.NewString(tableName, "idx_rlt_comment")
+	_indexSubject.Comment = field.NewField(tableName, "idx_rlt_comment")
 	_indexSubject.CreatedTime = field.NewUint32(tableName, "idx_rlt_dateline")
 	_indexSubject.Deleted = field.NewField(tableName, "idx_rlt_ban")
 	_indexSubject.Subject = indexSubjectBelongsToSubject{
@@ -65,7 +65,7 @@ type indexSubject struct {
 	SubjectID   field.Uint32 // 关联条目ID
 	Order       field.Uint32
 	Award       field.String
-	Comment     field.String
+	Comment     field.Field
 	CreatedTime field.Uint32
 	Deleted     field.Field
 	Subject     indexSubjectBelongsToSubject
@@ -92,7 +92,7 @@ func (i *indexSubject) updateTableName(table string) *indexSubject {
 	i.SubjectID = field.NewUint32(table, "idx_rlt_sid")
 	i.Order = field.NewUint32(table, "idx_rlt_order")
 	i.Award = field.NewString(table, "idx_rlt_award")
-	i.Comment = field.NewString(table, "idx_rlt_comment")
+	i.Comment = field.NewField(table, "idx_rlt_comment")
 	i.CreatedTime = field.NewUint32(table, "idx_rlt_dateline")
 	i.Deleted = field.NewField(table, "idx_rlt_ban")
 

@@ -29,7 +29,7 @@ func newMember(db *gorm.DB, opts ...gen.DOOption) member {
 	_member.ALL = field.NewAsterisk(tableName)
 	_member.ID = field.NewUint32(tableName, "uid")
 	_member.Username = field.NewString(tableName, "username")
-	_member.Nickname = field.NewString(tableName, "nickname")
+	_member.Nickname = field.NewField(tableName, "nickname")
 	_member.Avatar = field.NewString(tableName, "avatar")
 	_member.Groupid = field.NewUint8(tableName, "groupid")
 	_member.Regdate = field.NewInt64(tableName, "regdate")
@@ -62,7 +62,7 @@ type member struct {
 	ALL           field.Asterisk
 	ID            field.Uint32
 	Username      field.String
-	Nickname      field.String
+	Nickname      field.Field
 	Avatar        field.String
 	Groupid       field.Uint8
 	Regdate       field.Int64
@@ -97,7 +97,7 @@ func (m *member) updateTableName(table string) *member {
 	m.ALL = field.NewAsterisk(table)
 	m.ID = field.NewUint32(table, "uid")
 	m.Username = field.NewString(table, "username")
-	m.Nickname = field.NewString(table, "nickname")
+	m.Nickname = field.NewField(table, "nickname")
 	m.Avatar = field.NewString(table, "avatar")
 	m.Groupid = field.NewUint8(table, "groupid")
 	m.Regdate = field.NewInt64(table, "regdate")

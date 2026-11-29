@@ -460,8 +460,8 @@ func exportEpisodes(q *query.Query, w io.Writer) {
 		for _, e := range episodes {
 			encode(w, Episode{
 				ID:          e.ID,
-				Name:        e.Name,
-				NameCn:      e.NameCn,
+				Name:        string(e.Name),
+				NameCn:      string(e.NameCn),
 				Sort:        e.Sort,
 				SubjectID:   e.SubjectID,
 				Duration:    e.Duration,

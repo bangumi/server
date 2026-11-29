@@ -110,7 +110,7 @@ func convertEpisodeRevisionDao(r *dao.RevisionHistory, text *dao.RevisionText) m
 		RevisionCommon: model.RevisionCommon{
 			ID:        r.ID,
 			Type:      r.Type,
-			Summary:   r.Summary,
+			Summary:   string(r.Summary),
 			CreatorID: r.CreatorID,
 			CreatedAt: time.Unix(int64(r.CreatedTime), 0),
 		},

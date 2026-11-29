@@ -32,12 +32,12 @@ func newEpisode(db *gorm.DB, opts ...gen.DOOption) episode {
 	_episode.Sort = field.NewFloat32(tableName, "ep_sort")
 	_episode.Type = field.NewUint8(tableName, "ep_type")
 	_episode.Disc = field.NewUint8(tableName, "ep_disc")
-	_episode.Name = field.NewString(tableName, "ep_name")
-	_episode.NameCn = field.NewString(tableName, "ep_name_cn")
+	_episode.Name = field.NewField(tableName, "ep_name")
+	_episode.NameCn = field.NewField(tableName, "ep_name_cn")
 	_episode.Rate = field.NewInt8(tableName, "ep_rate")
 	_episode.Duration = field.NewString(tableName, "ep_duration")
 	_episode.Airdate = field.NewString(tableName, "ep_airdate")
-	_episode.Online = field.NewString(tableName, "ep_online")
+	_episode.Online = field.NewField(tableName, "ep_online")
 	_episode.Comment = field.NewUint32(tableName, "ep_comment")
 	_episode.Resources = field.NewUint32(tableName, "ep_resources")
 	_episode.Desc = field.NewString(tableName, "ep_desc")
@@ -70,12 +70,12 @@ type episode struct {
 	Sort      field.Float32
 	Type      field.Uint8
 	Disc      field.Uint8 // 碟片数
-	Name      field.String
-	NameCn    field.String
+	Name      field.Field
+	NameCn    field.Field
 	Rate      field.Int8
 	Duration  field.String
 	Airdate   field.String
-	Online    field.String
+	Online    field.Field
 	Comment   field.Uint32
 	Resources field.Uint32
 	Desc      field.String
@@ -105,12 +105,12 @@ func (e *episode) updateTableName(table string) *episode {
 	e.Sort = field.NewFloat32(table, "ep_sort")
 	e.Type = field.NewUint8(table, "ep_type")
 	e.Disc = field.NewUint8(table, "ep_disc")
-	e.Name = field.NewString(table, "ep_name")
-	e.NameCn = field.NewString(table, "ep_name_cn")
+	e.Name = field.NewField(table, "ep_name")
+	e.NameCn = field.NewField(table, "ep_name_cn")
 	e.Rate = field.NewInt8(table, "ep_rate")
 	e.Duration = field.NewString(table, "ep_duration")
 	e.Airdate = field.NewString(table, "ep_airdate")
-	e.Online = field.NewString(table, "ep_online")
+	e.Online = field.NewField(table, "ep_online")
 	e.Comment = field.NewUint32(table, "ep_comment")
 	e.Resources = field.NewUint32(table, "ep_resources")
 	e.Desc = field.NewString(table, "ep_desc")
