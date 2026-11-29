@@ -20,6 +20,8 @@ import (
 	"fmt"
 	"html"
 	"reflect"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/samber/lo"
 )
@@ -46,7 +48,16 @@ func (s *HTMLEscapedString) Scan(src any) error {
 }
 
 func (s HTMLEscapedString) Value() (driver.Value, error) {
-	return html.EscapeString(string(s)), nil
+	return s.escaped(), nil
+}
+
+func (s HTMLEscapedString) EscapedLen() int {
+	return utf8.RuneCountInString(s.escaped())
+}
+
+func (s HTMLEscapedString) escaped() string {
+	// The private API decodes double quotes stored as &quot;.
+	return strings.ReplaceAll(html.EscapeString(string(s)), "&#34;", "&quot;")
 }
 
 func (s *HTMLEscapedString) String() string {

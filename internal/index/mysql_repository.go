@@ -27,6 +27,7 @@ import (
 
 	"github.com/bangumi/server/dal/dao"
 	"github.com/bangumi/server/dal/query"
+	"github.com/bangumi/server/dal/utiltype"
 	"github.com/bangumi/server/domain/gerr"
 	"github.com/bangumi/server/internal/model"
 	"github.com/bangumi/server/internal/subject"
@@ -81,6 +82,9 @@ func (r mysqlRepo) Get(ctx context.Context, id model.IndexID) (model.Index, erro
 
 func (r mysqlRepo) New(ctx context.Context, i *model.Index) error {
 	dao := modelToDAO(i)
+	if err := validateIndexTitle(dao.Title); err != nil {
+		return err
+	}
 	if err := r.q.Index.WithContext(ctx).Create(dao); err != nil {
 		return errgo.Wrap(err, "failed to create index in db")
 	}
@@ -89,14 +93,15 @@ func (r mysqlRepo) New(ctx context.Context, i *model.Index) error {
 }
 
 func (r mysqlRepo) Update(ctx context.Context, id model.IndexID, title string, desc string) error {
+	update := dao.Index{Title: utiltype.HTMLEscapedString(title), Desc: desc}
+	if err := validateIndexTitle(update.Title); err != nil {
+		return err
+	}
 	query := r.q.Index.WithContext(ctx)
 	result, err := query.Where(
 		r.q.Index.ID.Eq(id),
 		r.q.Index.Privacy.Neq(uint8(model.IndexPrivacyDeleted)),
-	).Updates(dao.Index{
-		Title: title,
-		Desc:  desc,
-	})
+	).Updates(update)
 	return r.WrapResult(result, err, "failed to update index info")
 }
 
@@ -341,7 +346,7 @@ func (r mysqlRepo) WrapResult(result gen.ResultInfo, err error, msg string) erro
 func daoToModel(index *dao.Index) *model.Index {
 	return &model.Index{
 		ID:          index.ID,
-		Title:       index.Title,
+		Title:       string(index.Title),
 		Description: index.Desc,
 		CreatorID:   index.CreatorID,
 		Total:       index.SubjectCount,
@@ -358,11 +363,18 @@ func modelToDAO(index *model.Index) *dao.Index {
 	return &dao.Index{
 		ID:          index.ID,
 		Type:        0,
-		Title:       index.Title,
+		Title:       utiltype.HTMLEscapedString(index.Title),
 		Desc:        index.Description,
 		CreatorID:   index.CreatorID,
 		CreatedTime: int32(index.CreatedAt.Unix()),
 		UpdatedTime: uint32(index.UpdatedAt.Unix()),
 		Privacy:     uint8(index.Privacy),
 	}
+}
+
+func validateIndexTitle(title utiltype.HTMLEscapedString) error {
+	if title.EscapedLen() > 80 { // chii_index.idx_title is VARCHAR(80).
+		return errgo.MsgNoTrace(gerr.ErrInput, "escaped index title exceeds 80 characters")
+	}
+	return nil
 }
