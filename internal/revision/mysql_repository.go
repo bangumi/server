@@ -294,7 +294,7 @@ func convertPersonRevisionDao(r *dao.RevisionHistory, text *dao.RevisionText) mo
 		RevisionCommon: model.RevisionCommon{
 			ID:        r.ID,
 			Type:      r.Type,
-			Summary:   r.Summary,
+			Summary:   string(r.Summary),
 			CreatorID: r.CreatorID,
 			CreatedAt: time.Unix(int64(r.CreatedTime), 0),
 		},
@@ -312,7 +312,7 @@ func convertCharacterRevisionDao(r *dao.RevisionHistory, text *dao.RevisionText)
 		RevisionCommon: model.RevisionCommon{
 			ID:        r.ID,
 			Type:      r.Type,
-			Summary:   r.Summary,
+			Summary:   string(r.Summary),
 			CreatorID: r.CreatorID,
 			CreatedAt: time.Unix(int64(r.CreatedTime), 0),
 		},
@@ -325,12 +325,12 @@ func convertSubjectRevisionDao(r *dao.SubjectRevision, isDetailed bool) model.Su
 	if isDetailed {
 		data = &model.SubjectRevisionData{
 			SubjectID:    r.SubjectID,
-			Name:         r.Name,
-			NameCN:       r.NameCN,
+			Name:         string(r.Name),
+			NameCN:       string(r.NameCN),
 			VoteField:    r.VoteField,
 			Type:         r.Type,
 			TypeID:       r.TypeID,
-			FieldInfobox: r.FieldInfobox,
+			FieldInfobox: string(r.FieldInfobox),
 			FieldSummary: r.FieldSummary,
 			FieldEps:     r.FieldEps,
 			Platform:     r.Platform,
@@ -340,7 +340,7 @@ func convertSubjectRevisionDao(r *dao.SubjectRevision, isDetailed bool) model.Su
 	return model.SubjectRevision{RevisionCommon: model.RevisionCommon{
 		ID:        r.ID,
 		Type:      r.Type,
-		Summary:   r.EditSummary,
+		Summary:   string(r.EditSummary),
 		CreatorID: r.CreatorID,
 		CreatedAt: time.Unix(int64(r.Dateline), 0),
 	},

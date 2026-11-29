@@ -140,8 +140,8 @@ func convertDaoEpisode(e *dao.Episode, firstEpisode float32) Episode {
 
 	return Episode{
 		Airdate:     e.Airdate,
-		Name:        e.Name,
-		NameCN:      e.NameCn,
+		Name:        string(e.Name),
+		NameCN:      string(e.NameCn),
 		SubjectID:   e.SubjectID,
 		Duration:    e.Duration,
 		Description: e.Desc,

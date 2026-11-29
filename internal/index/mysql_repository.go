@@ -165,7 +165,7 @@ func (r mysqlRepo) ListSubjects(
 
 		results[i] = Subject{
 			AddedAt: time.Unix(int64(s.CreatedTime), 0),
-			Comment: s.Comment,
+			Comment: string(s.Comment),
 			Subject: sub,
 		}
 	}
@@ -213,7 +213,7 @@ func (r mysqlRepo) AddOrUpdateIndexSubject(
 		err = r.updateIndexSubject(ctx, id, subjectID, sort, comment)
 	} else {
 		err = r.addSubjectToIndex(ctx, &dao.IndexSubject{
-			Comment:     comment,
+			Comment:     utiltype.HTMLEscapedString(comment),
 			Order:       sort,
 			CreatedTime: uint32(now.Unix()),
 			IndexID:     id,
@@ -239,7 +239,7 @@ func (r mysqlRepo) updateIndexSubject(
 ) error {
 	result, err := r.q.IndexSubject.WithContext(ctx).
 		Where(r.q.IndexSubject.IndexID.Eq(id), r.q.IndexSubject.SubjectID.Eq(subjectID)).
-		UpdateColumnSimple(r.q.IndexSubject.Order.Value(sort), r.q.IndexSubject.Comment.Value(comment))
+		UpdateColumnSimple(r.q.IndexSubject.Order.Value(sort), r.q.IndexSubject.Comment.Value(utiltype.HTMLEscapedString(comment)))
 	return r.WrapResult(result, err, "failed to update index subject")
 }
 

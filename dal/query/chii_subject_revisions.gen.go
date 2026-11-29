@@ -33,14 +33,14 @@ func newSubjectRevision(db *gorm.DB, opts ...gen.DOOption) subjectRevision {
 	_subjectRevision.TypeID = field.NewUint16(tableName, "rev_type_id")
 	_subjectRevision.CreatorID = field.NewUint32(tableName, "rev_creator")
 	_subjectRevision.Dateline = field.NewUint32(tableName, "rev_dateline")
-	_subjectRevision.Name = field.NewString(tableName, "rev_name")
-	_subjectRevision.NameCN = field.NewString(tableName, "rev_name_cn")
-	_subjectRevision.FieldInfobox = field.NewString(tableName, "rev_field_infobox")
+	_subjectRevision.Name = field.NewField(tableName, "rev_name")
+	_subjectRevision.NameCN = field.NewField(tableName, "rev_name_cn")
+	_subjectRevision.FieldInfobox = field.NewField(tableName, "rev_field_infobox")
 	_subjectRevision.FieldMetaTags = field.NewString(tableName, "rev_field_meta_tags")
 	_subjectRevision.FieldSummary = field.NewString(tableName, "rev_field_summary")
 	_subjectRevision.VoteField = field.NewString(tableName, "rev_vote_field")
 	_subjectRevision.FieldEps = field.NewUint32(tableName, "rev_field_eps")
-	_subjectRevision.EditSummary = field.NewString(tableName, "rev_edit_summary")
+	_subjectRevision.EditSummary = field.NewField(tableName, "rev_edit_summary")
 	_subjectRevision.Platform = field.NewUint16(tableName, "rev_platform")
 	_subjectRevision.Subject = subjectRevisionBelongsToSubject{
 		db: db.Session(&gorm.Session{}),
@@ -68,14 +68,14 @@ type subjectRevision struct {
 	TypeID        field.Uint16
 	CreatorID     field.Uint32
 	Dateline      field.Uint32
-	Name          field.String
-	NameCN        field.String
-	FieldInfobox  field.String
+	Name          field.Field
+	NameCN        field.Field
+	FieldInfobox  field.Field
 	FieldMetaTags field.String
 	FieldSummary  field.String
 	VoteField     field.String
 	FieldEps      field.Uint32
-	EditSummary   field.String
+	EditSummary   field.Field
 	Platform      field.Uint16
 	Subject       subjectRevisionBelongsToSubject
 
@@ -100,14 +100,14 @@ func (s *subjectRevision) updateTableName(table string) *subjectRevision {
 	s.TypeID = field.NewUint16(table, "rev_type_id")
 	s.CreatorID = field.NewUint32(table, "rev_creator")
 	s.Dateline = field.NewUint32(table, "rev_dateline")
-	s.Name = field.NewString(table, "rev_name")
-	s.NameCN = field.NewString(table, "rev_name_cn")
-	s.FieldInfobox = field.NewString(table, "rev_field_infobox")
+	s.Name = field.NewField(table, "rev_name")
+	s.NameCN = field.NewField(table, "rev_name_cn")
+	s.FieldInfobox = field.NewField(table, "rev_field_infobox")
 	s.FieldMetaTags = field.NewString(table, "rev_field_meta_tags")
 	s.FieldSummary = field.NewString(table, "rev_field_summary")
 	s.VoteField = field.NewString(table, "rev_vote_field")
 	s.FieldEps = field.NewUint32(table, "rev_field_eps")
-	s.EditSummary = field.NewString(table, "rev_edit_summary")
+	s.EditSummary = field.NewField(table, "rev_edit_summary")
 	s.Platform = field.NewUint16(table, "rev_platform")
 
 	s.fillFieldMap()
