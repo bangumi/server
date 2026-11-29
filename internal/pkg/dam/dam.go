@@ -98,7 +98,7 @@ func AllPrintableChar(text string) bool {
 var ZeroWidthPattern = regexp.MustCompile(`[^\t\r\n\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]`)
 var ExtraSpacePattern = regexp.MustCompile("[\u3000 ]")
 
-// 标签名会原样输出到未转义的模板里，这些字符会破坏 HTML/属性/内联 JS 上下文
+// 标签名会原样输出到未转义的模板里，这些字符会破坏 HTML/属性/内联 JS 上下文.
 const unsafeTagChars = "<>\"'\\"
 
 func ValidateTag(t string) bool {

@@ -239,7 +239,10 @@ func (r mysqlRepo) updateIndexSubject(
 ) error {
 	result, err := r.q.IndexSubject.WithContext(ctx).
 		Where(r.q.IndexSubject.IndexID.Eq(id), r.q.IndexSubject.SubjectID.Eq(subjectID)).
-		UpdateColumnSimple(r.q.IndexSubject.Order.Value(sort), r.q.IndexSubject.Comment.Value(utiltype.HTMLEscapedString(comment)))
+		UpdateColumnSimple(
+			r.q.IndexSubject.Order.Value(sort),
+			r.q.IndexSubject.Comment.Value(utiltype.HTMLEscapedString(comment)),
+		)
 	return r.WrapResult(result, err, "failed to update index subject")
 }
 
