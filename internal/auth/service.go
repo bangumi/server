@@ -93,6 +93,9 @@ func (s service) GetByToken(ctx context.Context, token string) (Auth, error) {
 		return Auth{}, err
 	}
 	permission := groupPermission.Merge(a.Permission)
+	if permission.BanVisit || permission.Deleted {
+		return Auth{}, gerr.ErrBanned
+	}
 
 	return Auth{
 		Login:      true,

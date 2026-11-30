@@ -55,13 +55,48 @@ func TestService_GetByToken(t *testing.T) {
 	require.Equal(t, auth.Permission{EpEdit: true, Report: true}, a.Permission)
 }
 
+func TestService_GetByTokenBanned(t *testing.T) {
+	t.Parallel()
+
+	t.Run("group permission", func(t *testing.T) {
+		t.Parallel()
+
+		repo := mocks.NewAuthRepo(t)
+		repo.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
+			Return(auth.UserInfo{GroupID: 10}, nil)
+		repo.EXPECT().GetPermission(mock.Anything, user.GroupID(10)).
+			Return(auth.Permission{BanVisit: true}, nil)
+
+		s := auth.NewService(repo, mocks.NewUserRepo(t), zap.NewNop(), cache.NewNoop())
+
+		_, err := s.GetByToken(context.Background(), test.TreeHoleAccessToken)
+		require.ErrorIs(t, err, gerr.ErrBanned)
+	})
+
+	t.Run("personal permission", func(t *testing.T) {
+		t.Parallel()
+
+		repo := mocks.NewAuthRepo(t)
+		repo.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
+			Return(auth.UserInfo{
+				GroupID: 10, Permission: auth.PersonalPermission{Deleted: lo.ToPtr(true)},
+			}, nil)
+		repo.EXPECT().GetPermission(mock.Anything, user.GroupID(10)).Return(auth.Permission{}, nil)
+
+		s := auth.NewService(repo, mocks.NewUserRepo(t), zap.NewNop(), cache.NewNoop())
+
+		_, err := s.GetByToken(context.Background(), test.TreeHoleAccessToken)
+		require.ErrorIs(t, err, gerr.ErrBanned)
+	})
+}
+
 func TestService_ReusesAuthCacheWithPersonalACL(t *testing.T) {
 	t.Parallel()
 
 	repo := mocks.NewAuthRepo(t)
 	repo.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
 		Return(auth.UserInfo{
-			GroupID: 10, Permission: auth.PersonalPermission{BanVisit: lo.ToPtr(true)},
+			GroupID: 10, Permission: auth.PersonalPermission{BanPost: lo.ToPtr(true)},
 		}, nil).Once()
 	repo.EXPECT().GetPermission(mock.Anything, user.GroupID(10)).Return(auth.Permission{}, nil).Once()
 
@@ -70,7 +105,7 @@ func TestService_ReusesAuthCacheWithPersonalACL(t *testing.T) {
 	for range 2 {
 		result, err := s.GetByToken(context.Background(), test.TreeHoleAccessToken)
 		require.NoError(t, err)
-		require.True(t, result.Permission.BanVisit)
+		require.True(t, result.Permission.BanPost)
 	}
 	require.Equal(t, 10*time.Minute, cached.ttl)
 }
@@ -81,7 +116,7 @@ func TestService_ReloadsLegacyCacheWithoutReplacingIt(t *testing.T) {
 	repo := mocks.NewAuthRepo(t)
 	repo.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
 		Return(auth.UserInfo{
-			GroupID: 10, Permission: auth.PersonalPermission{BanVisit: lo.ToPtr(true)},
+			GroupID: 10, Permission: auth.PersonalPermission{BanPost: lo.ToPtr(true)},
 		}, nil).Once()
 	repo.EXPECT().GetPermission(mock.Anything, user.GroupID(10)).Return(auth.Permission{}, nil).Once()
 
@@ -93,7 +128,7 @@ func TestService_ReloadsLegacyCacheWithoutReplacingIt(t *testing.T) {
 
 	result, err := s.GetByToken(context.Background(), test.TreeHoleAccessToken)
 	require.NoError(t, err)
-	require.True(t, result.Permission.BanVisit)
+	require.True(t, result.Permission.BanPost)
 	require.Zero(t, cached.ttl)
 }
 
