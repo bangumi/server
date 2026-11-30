@@ -32,7 +32,7 @@ func newPrivateMessage(db *gorm.DB, opts ...gen.DOOption) privateMessage {
 	_privateMessage.ReceiverID = field.NewUint32(tableName, "msg_rid")
 	_privateMessage.Folder = field.NewString(tableName, "msg_folder")
 	_privateMessage.New = field.NewBool(tableName, "msg_new")
-	_privateMessage.Title = field.NewString(tableName, "msg_title")
+	_privateMessage.Title = field.NewField(tableName, "msg_title")
 	_privateMessage.CreatedTime = field.NewUint32(tableName, "msg_dateline")
 	_privateMessage.Content = field.NewString(tableName, "msg_message")
 	_privateMessage.MainMessageID = field.NewUint32(tableName, "msg_related_main")
@@ -54,7 +54,7 @@ type privateMessage struct {
 	ReceiverID        field.Uint32
 	Folder            field.String
 	New               field.Bool
-	Title             field.String
+	Title             field.Field
 	CreatedTime       field.Uint32
 	Content           field.String
 	MainMessageID     field.Uint32
@@ -82,7 +82,7 @@ func (p *privateMessage) updateTableName(table string) *privateMessage {
 	p.ReceiverID = field.NewUint32(table, "msg_rid")
 	p.Folder = field.NewString(table, "msg_folder")
 	p.New = field.NewBool(table, "msg_new")
-	p.Title = field.NewString(table, "msg_title")
+	p.Title = field.NewField(table, "msg_title")
 	p.CreatedTime = field.NewUint32(table, "msg_dateline")
 	p.Content = field.NewString(table, "msg_message")
 	p.MainMessageID = field.NewUint32(table, "msg_related_main")

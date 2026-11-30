@@ -32,7 +32,7 @@ func newCast(db *gorm.DB, opts ...gen.DOOption) cast {
 	_cast.PersonID = field.NewUint32(tableName, "prsn_id")
 	_cast.SubjectID = field.NewUint32(tableName, "subject_id")
 	_cast.SubjectTypeID = field.NewUint8(tableName, "subject_type_id")
-	_cast.Summary = field.NewString(tableName, "summary")
+	_cast.Summary = field.NewField(tableName, "summary")
 	_cast.Character = castHasOneCharacter{
 		db: db.Session(&gorm.Session{}),
 
@@ -79,8 +79,8 @@ type cast struct {
 	CharacterID   field.Uint32
 	PersonID      field.Uint32
 	SubjectID     field.Uint32
-	SubjectTypeID field.Uint8  // 根据人物归类查询角色，动画，书籍，游戏
-	Summary       field.String // 幼年，男乱马，女乱马，变身形态，少女形态。。
+	SubjectTypeID field.Uint8 // 根据人物归类查询角色，动画，书籍，游戏
+	Summary       field.Field // 幼年，男乱马，女乱马，变身形态，少女形态。。
 	Character     castHasOneCharacter
 
 	Subject castHasOneSubject
@@ -107,7 +107,7 @@ func (c *cast) updateTableName(table string) *cast {
 	c.PersonID = field.NewUint32(table, "prsn_id")
 	c.SubjectID = field.NewUint32(table, "subject_id")
 	c.SubjectTypeID = field.NewUint8(table, "subject_type_id")
-	c.Summary = field.NewString(table, "summary")
+	c.Summary = field.NewField(table, "summary")
 
 	c.fillFieldMap()
 

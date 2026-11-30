@@ -30,7 +30,7 @@ func newNotificationField(db *gorm.DB, opts ...gen.DOOption) notificationField {
 	_notificationField.ID = field.NewUint32(tableName, "ntf_id")
 	_notificationField.RelatedType = field.NewUint8(tableName, "ntf_hash")
 	_notificationField.RelatedID = field.NewUint32(tableName, "ntf_rid")
-	_notificationField.Title = field.NewString(tableName, "ntf_title")
+	_notificationField.Title = field.NewField(tableName, "ntf_title")
 
 	_notificationField.fillFieldMap()
 
@@ -44,7 +44,7 @@ type notificationField struct {
 	ID          field.Uint32
 	RelatedType field.Uint8
 	RelatedID   field.Uint32
-	Title       field.String
+	Title       field.Field
 
 	fieldMap map[string]field.Expr
 }
@@ -64,7 +64,7 @@ func (n *notificationField) updateTableName(table string) *notificationField {
 	n.ID = field.NewUint32(table, "ntf_id")
 	n.RelatedType = field.NewUint8(table, "ntf_hash")
 	n.RelatedID = field.NewUint32(table, "ntf_rid")
-	n.Title = field.NewString(table, "ntf_title")
+	n.Title = field.NewField(table, "ntf_title")
 
 	n.fillFieldMap()
 
