@@ -80,7 +80,7 @@ func InternalError(c *echo.Context, err error, message string) error {
 		Title:       "Internal Server Error",
 		Description: message,
 		RequestID:   c.Request().Header.Get(cf.HeaderRequestID),
-		Details:     util.DetailWithErr(c, err),
+		Details:     util.DetailForInternalError(c, err),
 	})
 }
 

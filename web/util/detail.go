@@ -16,6 +16,8 @@ package util
 
 import (
 	"github.com/labstack/echo/v5"
+
+	"github.com/bangumi/server/config/env"
 )
 
 func DetailWithErr(c *echo.Context, err error) D {
@@ -25,6 +27,14 @@ func DetailWithErr(c *echo.Context, err error) D {
 		Method:      c.Request().Method,
 		QueryString: c.QueryString(),
 	}
+}
+
+func DetailForInternalError(c *echo.Context, err error) D {
+	if env.Production {
+		return Detail(c)
+	}
+
+	return DetailWithErr(c, err)
 }
 
 func Detail(c *echo.Context) D {
