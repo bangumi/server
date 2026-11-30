@@ -16,6 +16,7 @@ package infra_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +33,7 @@ import (
 	"github.com/bangumi/server/internal/collections/domain/collection"
 	"github.com/bangumi/server/internal/collections/infra"
 	"github.com/bangumi/server/internal/model"
+	"github.com/bangumi/server/internal/pkg/null"
 	"github.com/bangumi/server/internal/pkg/serialize"
 	"github.com/bangumi/server/internal/pkg/test"
 	subject2 "github.com/bangumi/server/internal/subject"
@@ -45,6 +47,44 @@ func getRepo(t *testing.T) (collections.Repo, *query.Query) {
 	require.NoError(t, err)
 
 	return repo, q
+}
+
+func saveSubjectCollection(
+	ctx context.Context, t *testing.T, q *query.Query, repo collections.Repo, userID model.UserID,
+	subject model.Subject, at time.Time, ip string, update collections.SubjectUpdate, allowCreate bool,
+) error {
+	t.Helper()
+
+	if err := update.Normalize(); err != nil {
+		return err
+	}
+
+	return q.Transaction(func(tx *query.Query) error {
+		r := repo.WithQuery(tx)
+
+		before, created, err := r.LockSubjectCollection(ctx, userID, subject, allowCreate)
+		if err != nil {
+			return err
+		}
+
+		after := update.Apply(before)
+		if update.Tags.Set {
+			tags, affected, replaceErr := r.ReplaceSubjectTags(ctx, userID, subject, at, after.Tags)
+			if replaceErr != nil {
+				return replaceErr
+			}
+			after.Tags = tags
+
+			if len(affected) != 0 {
+				if refreshErr := r.RefreshSubjectTags(ctx, subject.ID, affected); refreshErr != nil {
+					return refreshErr
+				}
+			}
+		}
+
+		_, err = r.SaveSubjectCollection(ctx, before, after, at, ip, created)
+		return err
+	})
 }
 
 func TestMysqlRepo_GetCollection(t *testing.T) {
@@ -255,10 +295,8 @@ func TestMysqlRepo_UpdateOrCreateSubjectCollection(t *testing.T) {
 	require.Error(t, err)
 
 	// 创建
-	err = repo.UpdateOrCreateSubjectCollection(context.Background(), uid, subject, now, "",
-		func(ctx context.Context, s *collection.Subject) (*collection.Subject, error) {
-			return s, nil
-		})
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, now, "",
+		collections.SubjectUpdate{}, true)
 	require.NoError(t, err)
 
 	// DB 里有数据
@@ -267,14 +305,12 @@ func TestMysqlRepo_UpdateOrCreateSubjectCollection(t *testing.T) {
 	require.EqualValues(t, now.Unix(), r.DoingTime)
 
 	// 更新
-	err = repo.UpdateOrCreateSubjectCollection(context.Background(), uid, subject, now, "",
-		func(ctx context.Context, s *collection.Subject) (*collection.Subject, error) {
-			s.UpdateType(collection.SubjectCollectionDropped)
-			require.NoError(t, s.UpdateComment("c"))
-			require.NoError(t, s.UpdateRate(1))
-			require.NoError(t, s.UpdateTags([]string{"1", "2", "3"}))
-			return s, nil
-		})
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, now, "", collections.SubjectUpdate{
+		Type:    null.New(collection.SubjectCollectionDropped),
+		Comment: null.New("c"),
+		Rate:    null.New(uint8(1)),
+		Tags:    null.New([]string{"1", "2", "3"}),
+	}, true)
 	require.NoError(t, err)
 
 	r, err = table.WithContext(context.TODO()).Where(table.SubjectID.Eq(sid), table.UserID.Eq(uid)).Take()
@@ -291,12 +327,10 @@ func TestMysqlRepo_UpdateOrCreateSubjectCollection(t *testing.T) {
 	require.Zero(t, r.OnHoldTime)
 
 	// When update to wish state
-	err = repo.UpdateOrCreateSubjectCollection(context.Background(), uid, subject, now, "",
-		func(ctx context.Context, s *collection.Subject) (*collection.Subject, error) {
-			s.UpdateType(collection.SubjectCollectionWish)
-			require.NoError(t, s.UpdateRate(1))
-			return s, nil
-		})
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, now, "", collections.SubjectUpdate{
+		Type: null.New(collection.SubjectCollectionWish),
+		Rate: null.New(uint8(1)),
+	}, true)
 	require.NoError(t, err)
 
 	r, err = table.WithContext(context.TODO()).Where(table.SubjectID.Eq(sid), table.UserID.Eq(uid)).Take()
@@ -356,13 +390,11 @@ func TestMysqlRepo_UpdateSubjectCollection(t *testing.T) {
 
 	now := time.Now()
 
-	err = repo.UpdateSubjectCollection(context.Background(), uid, subject, now, "",
-		func(ctx context.Context, s *collection.Subject) (*collection.Subject, error) {
-			require.NoError(t, s.UpdateComment("c"))
-			require.NoError(t, s.UpdateRate(1))
-			s.UpdateType(collection.SubjectCollectionDropped)
-			return s, nil
-		})
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, now, "", collections.SubjectUpdate{
+		Comment: null.New("c"),
+		Rate:    null.New(uint8(1)),
+		Type:    null.New(collection.SubjectCollectionDropped),
+	}, false)
 	require.NoError(t, err)
 
 	r, err := table.WithContext(context.TODO()).Where(table.SubjectID.Eq(sid), table.UserID.Eq(uid)).Take()
@@ -416,18 +448,20 @@ func TestMysqlRepo_ReplaceSubjectCollectionTags(t *testing.T) {
 		&dao.SubjectField{Sid: otherSubject.ID, Tags: []byte("")},
 	))
 
-	setTags := func(tag string) func(context.Context, *collection.Subject) (*collection.Subject, error) {
-		return func(_ context.Context, s *collection.Subject) (*collection.Subject, error) {
-			return s, s.UpdateTags([]string{tag})
-		}
+	setTags := func(tag string) collections.SubjectUpdate {
+		return collections.SubjectUpdate{Tags: null.New([]string{tag})}
 	}
 	now := time.Now()
-	require.NoError(t, repo.UpdateOrCreateSubjectCollection(ctx, otherUID, otherSubject, now, "", setTags(b)))
-	require.NoError(t, repo.UpdateOrCreateSubjectCollection(ctx, otherUID, subject, now, "", setTags(b)))
-	require.NoError(t, repo.UpdateOrCreateSubjectCollection(ctx, uid, subject, now, "", setTags(a)))
-	require.NoError(t, repo.UpdateSubjectCollection(ctx, uid, subject, now.Add(time.Second), "", setTags(b)))
+	err := saveSubjectCollection(ctx, t, q, repo, otherUID, otherSubject, now, "", setTags(b), true)
+	require.NoError(t, err)
+	err = saveSubjectCollection(ctx, t, q, repo, otherUID, subject, now, "", setTags(b), true)
+	require.NoError(t, err)
+	err = saveSubjectCollection(ctx, t, q, repo, uid, subject, now, "", setTags(a), true)
+	require.NoError(t, err)
+	err = saveSubjectCollection(ctx, t, q, repo, uid, subject, now.Add(time.Second), "", setTags(b), false)
+	require.NoError(t, err)
 
-	collect, err := repo.GetSubjectCollection(ctx, uid, subject.ID)
+	collect, err := repo.GetSubjectCollection(ctx, uid, subject.ID) //nolint:govet
 	require.NoError(t, err)
 	require.Equal(t, []string{b}, collect.Tags)
 
@@ -450,6 +484,99 @@ func TestMysqlRepo_ReplaceSubjectCollectionTags(t *testing.T) {
 	tags, err := subject2.ParseTags(row.Tags)
 	require.NoError(t, err)
 	require.Equal(t, []model.Tag{{Name: b, Count: 2, TotalCount: 3}}, tags)
+}
+
+func TestMysqlRepo_UpdateSubjectCollectionTagOrder(t *testing.T) {
+	test.RequireEnv(t, test.EnvMysql)
+	t.Parallel()
+
+	const uid model.UserID = 35100
+	const sid model.SubjectID = 13100
+	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeMusic}
+	repo, q := getRepo(t)
+	db := q.WithContext(context.Background())
+
+	test.RunAndCleanup(t, func() {
+		lo.Must(db.TagList.Where(q.TagList.UID.Eq(uid), q.TagList.Mid.Eq(sid)).Delete())
+		lo.Must(db.TagIndex.Where(q.TagIndex.Cat.Eq(model.TagCatSubject), q.TagIndex.Type.Eq(subject.TypeID),
+			q.TagIndex.Name.In("order-b", "order-a")).Delete())
+		lo.Must(db.SubjectCollection.Where(q.SubjectCollection.UserID.Eq(uid),
+			q.SubjectCollection.SubjectID.Eq(sid)).Delete())
+		lo.Must(db.SubjectField.Where(q.SubjectField.Sid.Eq(sid)).Delete())
+	})
+	require.NoError(t, db.SubjectField.Create(&dao.SubjectField{Sid: sid, Tags: []byte("")}))
+
+	err := saveSubjectCollection(context.Background(), t, q, repo, uid, subject, time.Now(), "",
+		collections.SubjectUpdate{Tags: null.New([]string{"order-b", "order-a"})}, true)
+	require.NoError(t, err)
+
+	collect, err := repo.GetSubjectCollection(context.Background(), uid, sid)
+	require.NoError(t, err)
+	require.Equal(t, []string{"order-b", "order-a"}, collect.Tags)
+
+	// 未提交 tags 时保留原有顺序
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, time.Now(), "",
+		collections.SubjectUpdate{Comment: null.New("keep order")}, false)
+	require.NoError(t, err)
+
+	collect, err = repo.GetSubjectCollection(context.Background(), uid, sid)
+	require.NoError(t, err)
+	require.Equal(t, []string{"order-b", "order-a"}, collect.Tags)
+
+	// 显式 tags: [] 清空关联
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, time.Now(), "",
+		collections.SubjectUpdate{Tags: null.New([]string{})}, false)
+	require.NoError(t, err)
+
+	collect, err = repo.GetSubjectCollection(context.Background(), uid, sid)
+	require.NoError(t, err)
+	require.Empty(t, collect.Tags)
+
+	count, err := db.TagList.Where(q.TagList.UID.Eq(uid), q.TagList.Mid.Eq(sid)).Count()
+	require.NoError(t, err)
+	require.Zero(t, count)
+}
+
+func TestMysqlRepo_UpdateSubjectCollectionFailureRollsBackTags(t *testing.T) {
+	test.RequireEnv(t, test.EnvMysql)
+	t.Parallel()
+
+	const uid model.UserID = 35101
+	const sid model.SubjectID = 13101
+	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeMusic}
+	repo, q := getRepo(t)
+	db := q.WithContext(context.Background())
+
+	var mode struct {
+		Mode string
+	}
+	require.NoError(t, q.DB().WithContext(context.Background()).Raw("select @@sql_mode as mode").Scan(&mode).Error)
+	if !strings.Contains(strings.ToUpper(mode.Mode), "STRICT") {
+		t.Skip("mysql is not in strict mode")
+	}
+
+	test.RunAndCleanup(t, func() {
+		lo.Must(db.TagList.Where(q.TagList.UID.Eq(uid), q.TagList.Mid.Eq(sid)).Delete())
+		lo.Must(db.TagIndex.Where(q.TagIndex.Cat.Eq(model.TagCatSubject), q.TagIndex.Type.Eq(subject.TypeID),
+			q.TagIndex.Name.In("rollback-old", "rollback-new")).Delete())
+		lo.Must(db.SubjectCollection.Where(q.SubjectCollection.UserID.Eq(uid),
+			q.SubjectCollection.SubjectID.Eq(sid)).Delete())
+		lo.Must(db.SubjectField.Where(q.SubjectField.Sid.Eq(sid)).Delete())
+	})
+	require.NoError(t, db.SubjectField.Create(&dao.SubjectField{Sid: sid, Tags: []byte("")}))
+
+	err := saveSubjectCollection(context.Background(), t, q, repo, uid, subject, time.Now(), "",
+		collections.SubjectUpdate{Tags: null.New([]string{"rollback-old"})}, true)
+	require.NoError(t, err)
+
+	// IP 超过 char(15)，保存收藏行失败，已经替换的标签关联需要一起回滚
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, time.Now(),
+		strings.Repeat("1", 16), collections.SubjectUpdate{Tags: null.New([]string{"rollback-new"})}, false)
+	require.Error(t, err)
+
+	collect, err := repo.GetSubjectCollection(context.Background(), uid, sid)
+	require.NoError(t, err)
+	require.Equal(t, []string{"rollback-old"}, collect.Tags)
 }
 
 func TestMysqlRepo_UpdateSubjectCollectionType(t *testing.T) {
@@ -479,11 +606,8 @@ func TestMysqlRepo_UpdateSubjectCollectionType(t *testing.T) {
 
 	now := time.Now()
 
-	err = repo.UpdateSubjectCollection(context.Background(), uid, subject, now, "",
-		func(ctx context.Context, s *collection.Subject) (*collection.Subject, error) {
-			s.UpdateType(collection.SubjectCollectionDropped)
-			return s, nil
-		})
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, now, "",
+		collections.SubjectUpdate{Type: null.New(collection.SubjectCollectionDropped)}, false)
 	require.NoError(t, err)
 
 	r, err := table.WithContext(context.TODO()).Where(table.SubjectID.Eq(sid), table.UserID.Eq(uid)).Take()
@@ -497,11 +621,8 @@ func TestMysqlRepo_UpdateSubjectCollectionType(t *testing.T) {
 
 	t2 := now.Add(time.Duration(10) * time.Second)
 
-	err = repo.UpdateSubjectCollection(context.Background(), uid, subject, t2, "",
-		func(ctx context.Context, s *collection.Subject) (*collection.Subject, error) {
-			s.UpdateType(collection.SubjectCollectionDoing)
-			return s, nil
-		})
+	err = saveSubjectCollection(context.Background(), t, q, repo, uid, subject, t2, "",
+		collections.SubjectUpdate{Type: null.New(collection.SubjectCollectionDoing)}, false)
 	require.NoError(t, err)
 
 	r, err = table.WithContext(context.TODO()).Where(table.SubjectID.Eq(sid), table.UserID.Eq(uid)).Take()

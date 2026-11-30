@@ -27,6 +27,7 @@ import (
 	"github.com/trim21/htest"
 
 	"github.com/bangumi/server/internal/auth"
+	"github.com/bangumi/server/internal/collections"
 	"github.com/bangumi/server/internal/collections/domain/collection"
 	"github.com/bangumi/server/internal/episode"
 	"github.com/bangumi/server/internal/mocks"
@@ -38,7 +39,6 @@ func TestUser_PatchEpisodeCollectionBatch(t *testing.T) {
 	t.Parallel()
 	const sid model.SubjectID = 8
 	const uid model.UserID = 1
-	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeAll}
 
 	var eIDs []model.EpisodeID
 	var eType collection.EpisodeCollection
@@ -62,9 +62,12 @@ func TestUser_PatchEpisodeCollectionBatch(t *testing.T) {
 			eIDs = episodeIDs
 			eType = collection
 		}).Return(collection.UserSubjectEpisodesCollection{}, nil)
-	c.EXPECT().UpdateSubjectCollection(mock.Anything, uid, subject, mock.Anything, mock.Anything, mock.Anything).
-		Return(nil)
-	c.EXPECT().GetSubjectCollection(mock.Anything, uid, sid).Return(collection.UserSubjectCollection{SubjectID: sid}, nil)
+	c.EXPECT().LockSubjectCollection(mock.Anything, uid, model.Subject{ID: sid}, false).
+		Return(collections.SubjectState{
+			SubjectID: sid, SubjectType: model.SubjectTypeAll, Type: collection.SubjectCollectionDoing,
+		}, false, nil)
+	c.EXPECT().SaveSubjectCollection(mock.Anything, mock.Anything, mock.Anything, mock.Anything, "", false).
+		Return(collection.UserSubjectCollection{}, nil)
 
 	app := test.GetWebApp(t, test.Mock{EpisodeRepo: e, CollectionRepo: c, AuthService: a})
 
@@ -86,7 +89,6 @@ func TestUser_PutEpisodeCollection(t *testing.T) {
 	const sid model.SubjectID = 8
 	const eid model.EpisodeID = 10
 	const uid model.UserID = 1
-	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeAll}
 
 	var eIDs []model.EpisodeID
 	var eType collection.EpisodeCollection
@@ -99,15 +101,18 @@ func TestUser_PutEpisodeCollection(t *testing.T) {
 
 	c := mocks.NewCollectionsRepo(t)
 	c.EXPECT().WithQuery(mock.Anything).Return(c)
-	c.EXPECT().GetSubjectCollection(mock.Anything, uid, sid).Return(collection.UserSubjectCollection{SubjectID: sid}, nil)
+	c.EXPECT().LockSubjectCollection(mock.Anything, uid, model.Subject{ID: sid}, false).
+		Return(collections.SubjectState{
+			SubjectID: sid, SubjectType: model.SubjectTypeAll, Type: collection.SubjectCollectionDoing,
+		}, false, nil)
 	c.EXPECT().UpdateEpisodeCollection(mock.Anything, uid, sid, mock.Anything, mock.Anything, mock.Anything).
 		Run(func(_ context.Context, _ model.UserID, _ model.SubjectID,
 			episodeIDs []model.EpisodeID, collection collection.EpisodeCollection, _ time.Time) {
 			eIDs = episodeIDs
 			eType = collection
 		}).Return(collection.UserSubjectEpisodesCollection{}, nil)
-	c.EXPECT().UpdateSubjectCollection(mock.Anything, uid, subject, mock.Anything, mock.Anything, mock.Anything).
-		Return(nil)
+	c.EXPECT().SaveSubjectCollection(mock.Anything, mock.Anything, mock.Anything, mock.Anything, "", false).
+		Return(collection.UserSubjectCollection{}, nil)
 
 	app := test.GetWebApp(t, test.Mock{EpisodeRepo: e, CollectionRepo: c, AuthService: a})
 

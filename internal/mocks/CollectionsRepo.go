@@ -21,10 +21,19 @@ func NewCollectionsRepo(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *CollectionsRepo {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &CollectionsRepo{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -69,7 +78,7 @@ type CollectionsRepo_AddPersonCollection_Call struct {
 //   - userID model.UserID
 //   - cat collection.PersonCollectCategory
 //   - targetID model.PersonID
-func (_e *CollectionsRepo_Expecter) AddPersonCollection(ctx interface{}, userID interface{}, cat interface{}, targetID interface{}) *CollectionsRepo_AddPersonCollection_Call {
+func (_e *CollectionsRepo_Expecter) AddPersonCollection(ctx any, userID any, cat any, targetID any) *CollectionsRepo_AddPersonCollection_Call {
 	return &CollectionsRepo_AddPersonCollection_Call{Call: _e.mock.On("AddPersonCollection", ctx, userID, cat, targetID)}
 }
 
@@ -146,7 +155,7 @@ type CollectionsRepo_CountPersonCollections_Call struct {
 //   - ctx context.Context
 //   - userID model.UserID
 //   - cat collection.PersonCollectCategory
-func (_e *CollectionsRepo_Expecter) CountPersonCollections(ctx interface{}, userID interface{}, cat interface{}) *CollectionsRepo_CountPersonCollections_Call {
+func (_e *CollectionsRepo_Expecter) CountPersonCollections(ctx any, userID any, cat any) *CollectionsRepo_CountPersonCollections_Call {
 	return &CollectionsRepo_CountPersonCollections_Call{Call: _e.mock.On("CountPersonCollections", ctx, userID, cat)}
 }
 
@@ -220,7 +229,7 @@ type CollectionsRepo_CountSubjectCollections_Call struct {
 //   - subjectType model.SubjectType
 //   - collectionType collection.SubjectCollection
 //   - showPrivate bool
-func (_e *CollectionsRepo_Expecter) CountSubjectCollections(ctx interface{}, userID interface{}, subjectType interface{}, collectionType interface{}, showPrivate interface{}) *CollectionsRepo_CountSubjectCollections_Call {
+func (_e *CollectionsRepo_Expecter) CountSubjectCollections(ctx any, userID any, subjectType any, collectionType any, showPrivate any) *CollectionsRepo_CountSubjectCollections_Call {
 	return &CollectionsRepo_CountSubjectCollections_Call{Call: _e.mock.On("CountSubjectCollections", ctx, userID, subjectType, collectionType, showPrivate)}
 }
 
@@ -303,7 +312,7 @@ type CollectionsRepo_GetPersonCollection_Call struct {
 //   - userID model.UserID
 //   - cat collection.PersonCollectCategory
 //   - targetID model.PersonID
-func (_e *CollectionsRepo_Expecter) GetPersonCollection(ctx interface{}, userID interface{}, cat interface{}, targetID interface{}) *CollectionsRepo_GetPersonCollection_Call {
+func (_e *CollectionsRepo_Expecter) GetPersonCollection(ctx any, userID any, cat any, targetID any) *CollectionsRepo_GetPersonCollection_Call {
 	return &CollectionsRepo_GetPersonCollection_Call{Call: _e.mock.On("GetPersonCollection", ctx, userID, cat, targetID)}
 }
 
@@ -380,7 +389,7 @@ type CollectionsRepo_GetSubjectCollection_Call struct {
 //   - ctx context.Context
 //   - userID model.UserID
 //   - subjectID model.SubjectID
-func (_e *CollectionsRepo_Expecter) GetSubjectCollection(ctx interface{}, userID interface{}, subjectID interface{}) *CollectionsRepo_GetSubjectCollection_Call {
+func (_e *CollectionsRepo_Expecter) GetSubjectCollection(ctx any, userID any, subjectID any) *CollectionsRepo_GetSubjectCollection_Call {
 	return &CollectionsRepo_GetSubjectCollection_Call{Call: _e.mock.On("GetSubjectCollection", ctx, userID, subjectID)}
 }
 
@@ -454,7 +463,7 @@ type CollectionsRepo_GetSubjectEpisodesCollection_Call struct {
 //   - ctx context.Context
 //   - userID model.UserID
 //   - subjectID model.SubjectID
-func (_e *CollectionsRepo_Expecter) GetSubjectEpisodesCollection(ctx interface{}, userID interface{}, subjectID interface{}) *CollectionsRepo_GetSubjectEpisodesCollection_Call {
+func (_e *CollectionsRepo_Expecter) GetSubjectEpisodesCollection(ctx any, userID any, subjectID any) *CollectionsRepo_GetSubjectEpisodesCollection_Call {
 	return &CollectionsRepo_GetSubjectEpisodesCollection_Call{Call: _e.mock.On("GetSubjectEpisodesCollection", ctx, userID, subjectID)}
 }
 
@@ -530,7 +539,7 @@ type CollectionsRepo_ListPersonCollection_Call struct {
 //   - cat collection.PersonCollectCategory
 //   - limit int
 //   - offset int
-func (_e *CollectionsRepo_Expecter) ListPersonCollection(ctx interface{}, userID interface{}, cat interface{}, limit interface{}, offset interface{}) *CollectionsRepo_ListPersonCollection_Call {
+func (_e *CollectionsRepo_Expecter) ListPersonCollection(ctx any, userID any, cat any, limit any, offset any) *CollectionsRepo_ListPersonCollection_Call {
 	return &CollectionsRepo_ListPersonCollection_Call{Call: _e.mock.On("ListPersonCollection", ctx, userID, cat, limit, offset)}
 }
 
@@ -618,7 +627,7 @@ type CollectionsRepo_ListSubjectCollection_Call struct {
 //   - showPrivate bool
 //   - limit int
 //   - offset int
-func (_e *CollectionsRepo_Expecter) ListSubjectCollection(ctx interface{}, userID interface{}, subjectType interface{}, collectionType interface{}, showPrivate interface{}, limit interface{}, offset interface{}) *CollectionsRepo_ListSubjectCollection_Call {
+func (_e *CollectionsRepo_Expecter) ListSubjectCollection(ctx any, userID any, subjectType any, collectionType any, showPrivate any, limit any, offset any) *CollectionsRepo_ListSubjectCollection_Call {
 	return &CollectionsRepo_ListSubjectCollection_Call{Call: _e.mock.On("ListSubjectCollection", ctx, userID, subjectType, collectionType, showPrivate, limit, offset)}
 }
 
@@ -675,6 +684,279 @@ func (_c *CollectionsRepo_ListSubjectCollection_Call) RunAndReturn(run func(ctx 
 	return _c
 }
 
+// LockSubjectCollection provides a mock function for the type CollectionsRepo
+func (_mock *CollectionsRepo) LockSubjectCollection(ctx context.Context, userID model.UserID, subject model.Subject, allowCreate bool) (collections.SubjectState, bool, error) {
+	ret := _mock.Called(ctx, userID, subject, allowCreate)
+
+	if len(ret) == 0 {
+		panic("no return value specified for LockSubjectCollection")
+	}
+
+	var r0 collections.SubjectState
+	var r1 bool
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.UserID, model.Subject, bool) (collections.SubjectState, bool, error)); ok {
+		return returnFunc(ctx, userID, subject, allowCreate)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.UserID, model.Subject, bool) collections.SubjectState); ok {
+		r0 = returnFunc(ctx, userID, subject, allowCreate)
+	} else {
+		r0 = ret.Get(0).(collections.SubjectState)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, model.UserID, model.Subject, bool) bool); ok {
+		r1 = returnFunc(ctx, userID, subject, allowCreate)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, model.UserID, model.Subject, bool) error); ok {
+		r2 = returnFunc(ctx, userID, subject, allowCreate)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// CollectionsRepo_LockSubjectCollection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LockSubjectCollection'
+type CollectionsRepo_LockSubjectCollection_Call struct {
+	*mock.Call
+}
+
+// LockSubjectCollection is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID model.UserID
+//   - subject model.Subject
+//   - allowCreate bool
+func (_e *CollectionsRepo_Expecter) LockSubjectCollection(ctx any, userID any, subject any, allowCreate any) *CollectionsRepo_LockSubjectCollection_Call {
+	return &CollectionsRepo_LockSubjectCollection_Call{Call: _e.mock.On("LockSubjectCollection", ctx, userID, subject, allowCreate)}
+}
+
+func (_c *CollectionsRepo_LockSubjectCollection_Call) Run(run func(ctx context.Context, userID model.UserID, subject model.Subject, allowCreate bool)) *CollectionsRepo_LockSubjectCollection_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 model.UserID
+		if args[1] != nil {
+			arg1 = args[1].(model.UserID)
+		}
+		var arg2 model.Subject
+		if args[2] != nil {
+			arg2 = args[2].(model.Subject)
+		}
+		var arg3 bool
+		if args[3] != nil {
+			arg3 = args[3].(bool)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *CollectionsRepo_LockSubjectCollection_Call) Return(subjectState collections.SubjectState, b bool, err error) *CollectionsRepo_LockSubjectCollection_Call {
+	_c.Call.Return(subjectState, b, err)
+	return _c
+}
+
+func (_c *CollectionsRepo_LockSubjectCollection_Call) RunAndReturn(run func(ctx context.Context, userID model.UserID, subject model.Subject, allowCreate bool) (collections.SubjectState, bool, error)) *CollectionsRepo_LockSubjectCollection_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RefreshSubjectCollectionCount provides a mock function for the type CollectionsRepo
+func (_mock *CollectionsRepo) RefreshSubjectCollectionCount(ctx context.Context, subjectID model.SubjectID) error {
+	ret := _mock.Called(ctx, subjectID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RefreshSubjectCollectionCount")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.SubjectID) error); ok {
+		r0 = returnFunc(ctx, subjectID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// CollectionsRepo_RefreshSubjectCollectionCount_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RefreshSubjectCollectionCount'
+type CollectionsRepo_RefreshSubjectCollectionCount_Call struct {
+	*mock.Call
+}
+
+// RefreshSubjectCollectionCount is a helper method to define mock.On call
+//   - ctx context.Context
+//   - subjectID model.SubjectID
+func (_e *CollectionsRepo_Expecter) RefreshSubjectCollectionCount(ctx any, subjectID any) *CollectionsRepo_RefreshSubjectCollectionCount_Call {
+	return &CollectionsRepo_RefreshSubjectCollectionCount_Call{Call: _e.mock.On("RefreshSubjectCollectionCount", ctx, subjectID)}
+}
+
+func (_c *CollectionsRepo_RefreshSubjectCollectionCount_Call) Run(run func(ctx context.Context, subjectID model.SubjectID)) *CollectionsRepo_RefreshSubjectCollectionCount_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 model.SubjectID
+		if args[1] != nil {
+			arg1 = args[1].(model.SubjectID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *CollectionsRepo_RefreshSubjectCollectionCount_Call) Return(err error) *CollectionsRepo_RefreshSubjectCollectionCount_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *CollectionsRepo_RefreshSubjectCollectionCount_Call) RunAndReturn(run func(ctx context.Context, subjectID model.SubjectID) error) *CollectionsRepo_RefreshSubjectCollectionCount_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RefreshSubjectRateCount provides a mock function for the type CollectionsRepo
+func (_mock *CollectionsRepo) RefreshSubjectRateCount(ctx context.Context, subjectID model.SubjectID, before uint8, after uint8) error {
+	ret := _mock.Called(ctx, subjectID, before, after)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RefreshSubjectRateCount")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.SubjectID, uint8, uint8) error); ok {
+		r0 = returnFunc(ctx, subjectID, before, after)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// CollectionsRepo_RefreshSubjectRateCount_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RefreshSubjectRateCount'
+type CollectionsRepo_RefreshSubjectRateCount_Call struct {
+	*mock.Call
+}
+
+// RefreshSubjectRateCount is a helper method to define mock.On call
+//   - ctx context.Context
+//   - subjectID model.SubjectID
+//   - before uint8
+//   - after uint8
+func (_e *CollectionsRepo_Expecter) RefreshSubjectRateCount(ctx any, subjectID any, before any, after any) *CollectionsRepo_RefreshSubjectRateCount_Call {
+	return &CollectionsRepo_RefreshSubjectRateCount_Call{Call: _e.mock.On("RefreshSubjectRateCount", ctx, subjectID, before, after)}
+}
+
+func (_c *CollectionsRepo_RefreshSubjectRateCount_Call) Run(run func(ctx context.Context, subjectID model.SubjectID, before uint8, after uint8)) *CollectionsRepo_RefreshSubjectRateCount_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 model.SubjectID
+		if args[1] != nil {
+			arg1 = args[1].(model.SubjectID)
+		}
+		var arg2 uint8
+		if args[2] != nil {
+			arg2 = args[2].(uint8)
+		}
+		var arg3 uint8
+		if args[3] != nil {
+			arg3 = args[3].(uint8)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *CollectionsRepo_RefreshSubjectRateCount_Call) Return(err error) *CollectionsRepo_RefreshSubjectRateCount_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *CollectionsRepo_RefreshSubjectRateCount_Call) RunAndReturn(run func(ctx context.Context, subjectID model.SubjectID, before uint8, after uint8) error) *CollectionsRepo_RefreshSubjectRateCount_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RefreshSubjectTags provides a mock function for the type CollectionsRepo
+func (_mock *CollectionsRepo) RefreshSubjectTags(ctx context.Context, subjectID model.SubjectID, affected []uint32) error {
+	ret := _mock.Called(ctx, subjectID, affected)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RefreshSubjectTags")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.SubjectID, []uint32) error); ok {
+		r0 = returnFunc(ctx, subjectID, affected)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// CollectionsRepo_RefreshSubjectTags_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RefreshSubjectTags'
+type CollectionsRepo_RefreshSubjectTags_Call struct {
+	*mock.Call
+}
+
+// RefreshSubjectTags is a helper method to define mock.On call
+//   - ctx context.Context
+//   - subjectID model.SubjectID
+//   - affected []uint32
+func (_e *CollectionsRepo_Expecter) RefreshSubjectTags(ctx any, subjectID any, affected any) *CollectionsRepo_RefreshSubjectTags_Call {
+	return &CollectionsRepo_RefreshSubjectTags_Call{Call: _e.mock.On("RefreshSubjectTags", ctx, subjectID, affected)}
+}
+
+func (_c *CollectionsRepo_RefreshSubjectTags_Call) Run(run func(ctx context.Context, subjectID model.SubjectID, affected []uint32)) *CollectionsRepo_RefreshSubjectTags_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 model.SubjectID
+		if args[1] != nil {
+			arg1 = args[1].(model.SubjectID)
+		}
+		var arg2 []uint32
+		if args[2] != nil {
+			arg2 = args[2].([]uint32)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *CollectionsRepo_RefreshSubjectTags_Call) Return(err error) *CollectionsRepo_RefreshSubjectTags_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *CollectionsRepo_RefreshSubjectTags_Call) RunAndReturn(run func(ctx context.Context, subjectID model.SubjectID, affected []uint32) error) *CollectionsRepo_RefreshSubjectTags_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // RemovePersonCollection provides a mock function for the type CollectionsRepo
 func (_mock *CollectionsRepo) RemovePersonCollection(ctx context.Context, userID model.UserID, cat collection.PersonCollectCategory, targetID model.PersonID) error {
 	ret := _mock.Called(ctx, userID, cat, targetID)
@@ -702,7 +984,7 @@ type CollectionsRepo_RemovePersonCollection_Call struct {
 //   - userID model.UserID
 //   - cat collection.PersonCollectCategory
 //   - targetID model.PersonID
-func (_e *CollectionsRepo_Expecter) RemovePersonCollection(ctx interface{}, userID interface{}, cat interface{}, targetID interface{}) *CollectionsRepo_RemovePersonCollection_Call {
+func (_e *CollectionsRepo_Expecter) RemovePersonCollection(ctx any, userID any, cat any, targetID any) *CollectionsRepo_RemovePersonCollection_Call {
 	return &CollectionsRepo_RemovePersonCollection_Call{Call: _e.mock.On("RemovePersonCollection", ctx, userID, cat, targetID)}
 }
 
@@ -740,6 +1022,190 @@ func (_c *CollectionsRepo_RemovePersonCollection_Call) Return(err error) *Collec
 }
 
 func (_c *CollectionsRepo_RemovePersonCollection_Call) RunAndReturn(run func(ctx context.Context, userID model.UserID, cat collection.PersonCollectCategory, targetID model.PersonID) error) *CollectionsRepo_RemovePersonCollection_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReplaceSubjectTags provides a mock function for the type CollectionsRepo
+func (_mock *CollectionsRepo) ReplaceSubjectTags(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, tags []string) ([]string, []uint32, error) {
+	ret := _mock.Called(ctx, userID, subject, at, tags)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReplaceSubjectTags")
+	}
+
+	var r0 []string
+	var r1 []uint32
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.UserID, model.Subject, time.Time, []string) ([]string, []uint32, error)); ok {
+		return returnFunc(ctx, userID, subject, at, tags)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, model.UserID, model.Subject, time.Time, []string) []string); ok {
+		r0 = returnFunc(ctx, userID, subject, at, tags)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, model.UserID, model.Subject, time.Time, []string) []uint32); ok {
+		r1 = returnFunc(ctx, userID, subject, at, tags)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).([]uint32)
+		}
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, model.UserID, model.Subject, time.Time, []string) error); ok {
+		r2 = returnFunc(ctx, userID, subject, at, tags)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// CollectionsRepo_ReplaceSubjectTags_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReplaceSubjectTags'
+type CollectionsRepo_ReplaceSubjectTags_Call struct {
+	*mock.Call
+}
+
+// ReplaceSubjectTags is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID model.UserID
+//   - subject model.Subject
+//   - at time.Time
+//   - tags []string
+func (_e *CollectionsRepo_Expecter) ReplaceSubjectTags(ctx any, userID any, subject any, at any, tags any) *CollectionsRepo_ReplaceSubjectTags_Call {
+	return &CollectionsRepo_ReplaceSubjectTags_Call{Call: _e.mock.On("ReplaceSubjectTags", ctx, userID, subject, at, tags)}
+}
+
+func (_c *CollectionsRepo_ReplaceSubjectTags_Call) Run(run func(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, tags []string)) *CollectionsRepo_ReplaceSubjectTags_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 model.UserID
+		if args[1] != nil {
+			arg1 = args[1].(model.UserID)
+		}
+		var arg2 model.Subject
+		if args[2] != nil {
+			arg2 = args[2].(model.Subject)
+		}
+		var arg3 time.Time
+		if args[3] != nil {
+			arg3 = args[3].(time.Time)
+		}
+		var arg4 []string
+		if args[4] != nil {
+			arg4 = args[4].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *CollectionsRepo_ReplaceSubjectTags_Call) Return(strings []string, uint32s []uint32, err error) *CollectionsRepo_ReplaceSubjectTags_Call {
+	_c.Call.Return(strings, uint32s, err)
+	return _c
+}
+
+func (_c *CollectionsRepo_ReplaceSubjectTags_Call) RunAndReturn(run func(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, tags []string) ([]string, []uint32, error)) *CollectionsRepo_ReplaceSubjectTags_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SaveSubjectCollection provides a mock function for the type CollectionsRepo
+func (_mock *CollectionsRepo) SaveSubjectCollection(ctx context.Context, before collections.SubjectState, after collections.SubjectState, at time.Time, ip string, created bool) (collection.UserSubjectCollection, error) {
+	ret := _mock.Called(ctx, before, after, at, ip, created)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SaveSubjectCollection")
+	}
+
+	var r0 collection.UserSubjectCollection
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, collections.SubjectState, collections.SubjectState, time.Time, string, bool) (collection.UserSubjectCollection, error)); ok {
+		return returnFunc(ctx, before, after, at, ip, created)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, collections.SubjectState, collections.SubjectState, time.Time, string, bool) collection.UserSubjectCollection); ok {
+		r0 = returnFunc(ctx, before, after, at, ip, created)
+	} else {
+		r0 = ret.Get(0).(collection.UserSubjectCollection)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, collections.SubjectState, collections.SubjectState, time.Time, string, bool) error); ok {
+		r1 = returnFunc(ctx, before, after, at, ip, created)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// CollectionsRepo_SaveSubjectCollection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SaveSubjectCollection'
+type CollectionsRepo_SaveSubjectCollection_Call struct {
+	*mock.Call
+}
+
+// SaveSubjectCollection is a helper method to define mock.On call
+//   - ctx context.Context
+//   - before collections.SubjectState
+//   - after collections.SubjectState
+//   - at time.Time
+//   - ip string
+//   - created bool
+func (_e *CollectionsRepo_Expecter) SaveSubjectCollection(ctx any, before any, after any, at any, ip any, created any) *CollectionsRepo_SaveSubjectCollection_Call {
+	return &CollectionsRepo_SaveSubjectCollection_Call{Call: _e.mock.On("SaveSubjectCollection", ctx, before, after, at, ip, created)}
+}
+
+func (_c *CollectionsRepo_SaveSubjectCollection_Call) Run(run func(ctx context.Context, before collections.SubjectState, after collections.SubjectState, at time.Time, ip string, created bool)) *CollectionsRepo_SaveSubjectCollection_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 collections.SubjectState
+		if args[1] != nil {
+			arg1 = args[1].(collections.SubjectState)
+		}
+		var arg2 collections.SubjectState
+		if args[2] != nil {
+			arg2 = args[2].(collections.SubjectState)
+		}
+		var arg3 time.Time
+		if args[3] != nil {
+			arg3 = args[3].(time.Time)
+		}
+		var arg4 string
+		if args[4] != nil {
+			arg4 = args[4].(string)
+		}
+		var arg5 bool
+		if args[5] != nil {
+			arg5 = args[5].(bool)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+			arg5,
+		)
+	})
+	return _c
+}
+
+func (_c *CollectionsRepo_SaveSubjectCollection_Call) Return(userSubjectCollection collection.UserSubjectCollection, err error) *CollectionsRepo_SaveSubjectCollection_Call {
+	_c.Call.Return(userSubjectCollection, err)
+	return _c
+}
+
+func (_c *CollectionsRepo_SaveSubjectCollection_Call) RunAndReturn(run func(ctx context.Context, before collections.SubjectState, after collections.SubjectState, at time.Time, ip string, created bool) (collection.UserSubjectCollection, error)) *CollectionsRepo_SaveSubjectCollection_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -784,7 +1250,7 @@ type CollectionsRepo_UpdateEpisodeCollection_Call struct {
 //   - episodeIDs []model.EpisodeID
 //   - collection1 collection.EpisodeCollection
 //   - at time.Time
-func (_e *CollectionsRepo_Expecter) UpdateEpisodeCollection(ctx interface{}, userID interface{}, subjectID interface{}, episodeIDs interface{}, collection1 interface{}, at interface{}) *CollectionsRepo_UpdateEpisodeCollection_Call {
+func (_e *CollectionsRepo_Expecter) UpdateEpisodeCollection(ctx any, userID any, subjectID any, episodeIDs any, collection1 any, at any) *CollectionsRepo_UpdateEpisodeCollection_Call {
 	return &CollectionsRepo_UpdateEpisodeCollection_Call{Call: _e.mock.On("UpdateEpisodeCollection", ctx, userID, subjectID, episodeIDs, collection1, at)}
 }
 
@@ -836,168 +1302,6 @@ func (_c *CollectionsRepo_UpdateEpisodeCollection_Call) RunAndReturn(run func(ct
 	return _c
 }
 
-// UpdateOrCreateSubjectCollection provides a mock function for the type CollectionsRepo
-func (_mock *CollectionsRepo) UpdateOrCreateSubjectCollection(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, ip string, update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)) error {
-	ret := _mock.Called(ctx, userID, subject, at, ip, update)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateOrCreateSubjectCollection")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, model.UserID, model.Subject, time.Time, string, func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)) error); ok {
-		r0 = returnFunc(ctx, userID, subject, at, ip, update)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// CollectionsRepo_UpdateOrCreateSubjectCollection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateOrCreateSubjectCollection'
-type CollectionsRepo_UpdateOrCreateSubjectCollection_Call struct {
-	*mock.Call
-}
-
-// UpdateOrCreateSubjectCollection is a helper method to define mock.On call
-//   - ctx context.Context
-//   - userID model.UserID
-//   - subject model.Subject
-//   - at time.Time
-//   - ip string
-//   - update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)
-func (_e *CollectionsRepo_Expecter) UpdateOrCreateSubjectCollection(ctx interface{}, userID interface{}, subject interface{}, at interface{}, ip interface{}, update interface{}) *CollectionsRepo_UpdateOrCreateSubjectCollection_Call {
-	return &CollectionsRepo_UpdateOrCreateSubjectCollection_Call{Call: _e.mock.On("UpdateOrCreateSubjectCollection", ctx, userID, subject, at, ip, update)}
-}
-
-func (_c *CollectionsRepo_UpdateOrCreateSubjectCollection_Call) Run(run func(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, ip string, update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error))) *CollectionsRepo_UpdateOrCreateSubjectCollection_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 model.UserID
-		if args[1] != nil {
-			arg1 = args[1].(model.UserID)
-		}
-		var arg2 model.Subject
-		if args[2] != nil {
-			arg2 = args[2].(model.Subject)
-		}
-		var arg3 time.Time
-		if args[3] != nil {
-			arg3 = args[3].(time.Time)
-		}
-		var arg4 string
-		if args[4] != nil {
-			arg4 = args[4].(string)
-		}
-		var arg5 func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)
-		if args[5] != nil {
-			arg5 = args[5].(func(ctx context.Context, s *collection.Subject) (*collection.Subject, error))
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-			arg4,
-			arg5,
-		)
-	})
-	return _c
-}
-
-func (_c *CollectionsRepo_UpdateOrCreateSubjectCollection_Call) Return(err error) *CollectionsRepo_UpdateOrCreateSubjectCollection_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *CollectionsRepo_UpdateOrCreateSubjectCollection_Call) RunAndReturn(run func(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, ip string, update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)) error) *CollectionsRepo_UpdateOrCreateSubjectCollection_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateSubjectCollection provides a mock function for the type CollectionsRepo
-func (_mock *CollectionsRepo) UpdateSubjectCollection(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, ip string, update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)) error {
-	ret := _mock.Called(ctx, userID, subject, at, ip, update)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateSubjectCollection")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, model.UserID, model.Subject, time.Time, string, func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)) error); ok {
-		r0 = returnFunc(ctx, userID, subject, at, ip, update)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// CollectionsRepo_UpdateSubjectCollection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateSubjectCollection'
-type CollectionsRepo_UpdateSubjectCollection_Call struct {
-	*mock.Call
-}
-
-// UpdateSubjectCollection is a helper method to define mock.On call
-//   - ctx context.Context
-//   - userID model.UserID
-//   - subject model.Subject
-//   - at time.Time
-//   - ip string
-//   - update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)
-func (_e *CollectionsRepo_Expecter) UpdateSubjectCollection(ctx interface{}, userID interface{}, subject interface{}, at interface{}, ip interface{}, update interface{}) *CollectionsRepo_UpdateSubjectCollection_Call {
-	return &CollectionsRepo_UpdateSubjectCollection_Call{Call: _e.mock.On("UpdateSubjectCollection", ctx, userID, subject, at, ip, update)}
-}
-
-func (_c *CollectionsRepo_UpdateSubjectCollection_Call) Run(run func(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, ip string, update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error))) *CollectionsRepo_UpdateSubjectCollection_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 model.UserID
-		if args[1] != nil {
-			arg1 = args[1].(model.UserID)
-		}
-		var arg2 model.Subject
-		if args[2] != nil {
-			arg2 = args[2].(model.Subject)
-		}
-		var arg3 time.Time
-		if args[3] != nil {
-			arg3 = args[3].(time.Time)
-		}
-		var arg4 string
-		if args[4] != nil {
-			arg4 = args[4].(string)
-		}
-		var arg5 func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)
-		if args[5] != nil {
-			arg5 = args[5].(func(ctx context.Context, s *collection.Subject) (*collection.Subject, error))
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-			arg4,
-			arg5,
-		)
-	})
-	return _c
-}
-
-func (_c *CollectionsRepo_UpdateSubjectCollection_Call) Return(err error) *CollectionsRepo_UpdateSubjectCollection_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *CollectionsRepo_UpdateSubjectCollection_Call) RunAndReturn(run func(ctx context.Context, userID model.UserID, subject model.Subject, at time.Time, ip string, update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error)) error) *CollectionsRepo_UpdateSubjectCollection_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // WithQuery provides a mock function for the type CollectionsRepo
 func (_mock *CollectionsRepo) WithQuery(query1 *query.Query) collections.Repo {
 	ret := _mock.Called(query1)
@@ -1024,7 +1328,7 @@ type CollectionsRepo_WithQuery_Call struct {
 
 // WithQuery is a helper method to define mock.On call
 //   - query1 *query.Query
-func (_e *CollectionsRepo_Expecter) WithQuery(query1 interface{}) *CollectionsRepo_WithQuery_Call {
+func (_e *CollectionsRepo_Expecter) WithQuery(query1 any) *CollectionsRepo_WithQuery_Call {
 	return &CollectionsRepo_WithQuery_Call{Call: _e.mock.On("WithQuery", query1)}
 }
 
