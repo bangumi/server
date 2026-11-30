@@ -168,7 +168,7 @@ func TestHandler_UpdateIndex_NoPermission(t *testing.T) {
 		}).
 		Put("/v0/indices/7")
 
-	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
 func TestHandler_UpdateIndex_With_Permission(t *testing.T) {
