@@ -53,11 +53,8 @@ func TestUser_PatchSubjectCollection(t *testing.T) {
 	a.EXPECT().GetByToken(mock.Anything, mock.Anything).
 		Return(auth.Auth{ID: uid, Permission: auth.Permission{UserBan: true}}, nil)
 
+	// 脏评论触发 shadow ban，保存后的收藏是私有的，不应该产生时间线
 	tl := mocks.NewTimelineService(t)
-	tl.EXPECT().
-		ChangeSubjectCollection(mock.Anything,
-			mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-		Return(nil)
 
 	c := mocks.NewCollectionsRepo(t)
 	c.EXPECT().WithQuery(mock.Anything).Return(c)

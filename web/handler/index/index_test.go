@@ -65,7 +65,7 @@ func TestHandler_GetIndex_PrivateForOwner(t *testing.T) {
 
 	mAuth := mocks.NewAuthRepo(t)
 	mAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6, RegTime: time.Unix(1e9, 0)}, nil)
+		Return(auth.UserInfo{ID: 6, RegTime: time.Unix(1e9, 0), EmailVerified: true}, nil)
 	mAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -113,7 +113,7 @@ func TestHandler_GetIndex_Banned(t *testing.T) {
 
 	mAuth := mocks.NewAuthRepo(t)
 	mAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{BanVisit: true}, nil)
 
@@ -151,7 +151,7 @@ func TestHandler_NewIndex_With_Permission(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -194,7 +194,7 @@ func TestHandler_UpdateIndex_With_Permission(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6, RegTime: time.Unix(1e9, 0)}, nil)
+		Return(auth.UserInfo{ID: 6, RegTime: time.Unix(1e9, 0), EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -271,7 +271,7 @@ func TestHandler_Update_Index_Invalid_Input(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6, RegTime: time.Unix(1e9, 0)}, nil)
+		Return(auth.UserInfo{ID: 6, RegTime: time.Unix(1e9, 0), EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
