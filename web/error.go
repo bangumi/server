@@ -75,7 +75,7 @@ func getDefaultErrorHandler() echo.HTTPErrorHandler {
 					Title:       http.StatusText(e.Code),
 					Description: e.Error(),
 					RequestID:   reqID,
-					Details:     util.DetailWithErr(c, err),
+					Details:     util.DetailForInternalError(c, err),
 				})
 				return
 			}
