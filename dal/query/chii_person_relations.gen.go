@@ -36,7 +36,7 @@ func newPersonRelation(db *gorm.DB, opts ...gen.DOOption) personRelation {
 	_personRelation.Spoiler = field.NewBool(tableName, "rlt_spoiler")
 	_personRelation.Ended = field.NewBool(tableName, "rlt_ended")
 	_personRelation.ViceVersa = field.NewBool(tableName, "rlt_vice_versa")
-	_personRelation.Comment = field.NewString(tableName, "rlt_comment")
+	_personRelation.Comment = field.NewField(tableName, "rlt_comment")
 
 	_personRelation.fillFieldMap()
 
@@ -56,7 +56,7 @@ type personRelation struct {
 	Spoiler           field.Bool
 	Ended             field.Bool
 	ViceVersa         field.Bool
-	Comment           field.String
+	Comment           field.Field
 
 	fieldMap map[string]field.Expr
 }
@@ -82,7 +82,7 @@ func (p *personRelation) updateTableName(table string) *personRelation {
 	p.Spoiler = field.NewBool(table, "rlt_spoiler")
 	p.Ended = field.NewBool(table, "rlt_ended")
 	p.ViceVersa = field.NewBool(table, "rlt_vice_versa")
-	p.Comment = field.NewString(table, "rlt_comment")
+	p.Comment = field.NewField(table, "rlt_comment")
 
 	p.fillFieldMap()
 

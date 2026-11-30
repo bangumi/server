@@ -413,6 +413,7 @@ func main() {
 		gen.FieldRename("crt_id", "CharacterID"),
 		gen.FieldType("crt_id", characterIDTypeString),
 		gen.FieldType("prsn_id", personIDTypeString),
+		gen.FieldType("summary", "utiltype.HTMLEscapedString"),
 		gen.FieldType("subject_id", subjectIDTypeString),
 		gen.FieldType("rlt_type", "uint8"),
 		gen.FieldRelate(field.HasOne, "Character", modelCharacter, &field.RelateConfig{
@@ -447,6 +448,8 @@ func main() {
 		gen.FieldType("prsn_id", personIDTypeString),
 		gen.FieldType("subject_id", subjectIDTypeString),
 		gen.FieldType("subject_type_id", subjectTypeIDTypeString),
+		gen.FieldType("summary", "utiltype.HTMLEscapedString"),
+		gen.FieldType("prsn_appear_eps", "utiltype.HTMLEscapedString"),
 		gen.FieldRelate(field.HasOne, "Subject", modelSubject, &field.RelateConfig{
 			GORMTag: field.GormTag{"foreignKey": []string{"subject_id"}, "references": []string{"subject_id"}},
 		}),
@@ -458,6 +461,7 @@ func main() {
 
 	g.ApplyBasic(g.GenerateModelAs("chii_person_relations", "PersonRelation",
 		gen.FieldTrimPrefix("rlt_"),
+		gen.FieldType("rlt_comment", "utiltype.HTMLEscapedString"),
 		gen.FieldRename("prsn_id", "PersonID"),
 		gen.FieldRename("prsn_type", "PersonType"),
 		gen.FieldRename("rlt_prsn_id", "RelatedPersonID"),
@@ -528,6 +532,7 @@ func main() {
 	g.ApplyBasic(g.GenerateModelAs("chii_notify_field", "NotificationField",
 		gen.FieldTrimPrefix("ntf_"),
 		gen.FieldType("ntf_id", notificationFieldIDTypeString),
+		gen.FieldType("ntf_title", "utiltype.HTMLEscapedString"),
 		gen.FieldRename("ntf_rid", "RelatedID"),
 		gen.FieldRename("ntf_hash", "RelatedType"),
 	))
@@ -540,6 +545,7 @@ func main() {
 		gen.FieldType("msg_rid", userIDTypeString),
 		gen.FieldType("msg_related_main", privateMessageIDTypeString),
 		gen.FieldType("msg_related", privateMessageIDTypeString),
+		gen.FieldType("msg_title", "utiltype.HTMLEscapedString"),
 		gen.FieldRename("msg_dateline", createdTime),
 		gen.FieldRename("msg_message", "Content"),
 		gen.FieldRename("msg_sid", "SenderID"),

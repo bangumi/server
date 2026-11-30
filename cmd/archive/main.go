@@ -522,7 +522,7 @@ func exportSubjectPersonRelations(q *query.Query, w io.Writer) {
 				PersonID:  rel.PersonID,
 				SubjectID: rel.SubjectID,
 				Position:  rel.PrsnPosition,
-				AppearEps: rel.PrsnAppearEps,
+				AppearEps: string(rel.PrsnAppearEps),
 			})
 		}
 	}
@@ -578,7 +578,7 @@ func exportPersonCharacterRelations(q *query.Query, w io.Writer) {
 				SubjectID:   rel.SubjectID,
 				CharacterID: rel.CharacterID,
 				Type:        rel.RltType,
-				Summary:     rel.Summary,
+				Summary:     string(rel.Summary),
 			})
 		}
 	}

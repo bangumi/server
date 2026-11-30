@@ -1,0 +1,58 @@
+name: Generated
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generated.yaml"
+      - "cmd/gen/gorm/**"
+      - "dal/dao/**"
+      - "dal/query/**"
+      - "go.mod"
+      - "go.sum"
+      - "taskfile.yaml"
+  pull_request:
+    paths:
+      - ".github/workflows/generated.yaml"
+      - "cmd/gen/gorm/**"
+      - "dal/dao/**"
+      - "dal/query/**"
+      - "go.mod"
+      - "go.sum"
+      - "taskfile.yaml"
+
+jobs:
+  generated:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: git clone https://github.com/bangumi/dev-env $HOME/dev-env --branch=gh-pages
+      - run: cd ~/dev-env && docker compose up -d
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: trim21/actions/setup-go@master
+        with:
+          cache-namespace: generated
+
+      - name: Install Task
+        uses: arduino/setup-task@v2.0.0
+        with:
+          repo-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - run: bash $HOME/dev-env/wait_mysql_ready.sh
+
+      - name: Generate
+        run: task gorm
+        env:
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: "3306"
+          MYSQL_USER: user
+          MYSQL_PASS: password
+          MYSQL_DB: bangumi
+
+      - name: Show diff
+        run: git diff
+
+      - name: Check generated code is up to date
+        run: git diff --exit-code

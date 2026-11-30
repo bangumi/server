@@ -32,8 +32,8 @@ func newPersonSubjects(db *gorm.DB, opts ...gen.DOOption) personSubjects {
 	_personSubjects.PrsnPosition = field.NewUint16(tableName, "prsn_position")
 	_personSubjects.SubjectID = field.NewUint32(tableName, "subject_id")
 	_personSubjects.SubjectTypeID = field.NewUint8(tableName, "subject_type_id")
-	_personSubjects.Summary = field.NewString(tableName, "summary")
-	_personSubjects.PrsnAppearEps = field.NewString(tableName, "prsn_appear_eps")
+	_personSubjects.Summary = field.NewField(tableName, "summary")
+	_personSubjects.PrsnAppearEps = field.NewField(tableName, "prsn_appear_eps")
 	_personSubjects.Subject = personSubjectsHasOneSubject{
 		db: db.Session(&gorm.Session{}),
 
@@ -71,8 +71,8 @@ type personSubjects struct {
 	PrsnPosition  field.Uint16 // 监督，原案，脚本,..
 	SubjectID     field.Uint32
 	SubjectTypeID field.Uint8
-	Summary       field.String
-	PrsnAppearEps field.String // 可选，人物参与的章节
+	Summary       field.Field
+	PrsnAppearEps field.Field // 可选，人物参与的章节
 	Subject       personSubjectsHasOneSubject
 
 	Person personSubjectsHasOnePerson
@@ -97,8 +97,8 @@ func (p *personSubjects) updateTableName(table string) *personSubjects {
 	p.PrsnPosition = field.NewUint16(table, "prsn_position")
 	p.SubjectID = field.NewUint32(table, "subject_id")
 	p.SubjectTypeID = field.NewUint8(table, "subject_type_id")
-	p.Summary = field.NewString(table, "summary")
-	p.PrsnAppearEps = field.NewString(table, "prsn_appear_eps")
+	p.Summary = field.NewField(table, "summary")
+	p.PrsnAppearEps = field.NewField(table, "prsn_appear_eps")
 
 	p.fillFieldMap()
 
