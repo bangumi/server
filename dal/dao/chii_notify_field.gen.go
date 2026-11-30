@@ -4,7 +4,9 @@
 
 package dao
 
-import "github.com/bangumi/server/dal/utiltype"
+import (
+	"github.com/bangumi/server/dal/utiltype"
+)
 
 const TableNameNotificationField = "chii_notify_field"
 

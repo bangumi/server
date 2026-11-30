@@ -4,7 +4,9 @@
 
 package dao
 
-import "github.com/bangumi/server/dal/utiltype"
+import (
+	"github.com/bangumi/server/dal/utiltype"
+)
 
 const TableNamePersonSubjects = "chii_person_cs_index"
 

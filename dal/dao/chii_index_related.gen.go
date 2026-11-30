@@ -4,9 +4,8 @@
 
 package dao
 
-import "github.com/bangumi/server/dal/utiltype"
-
 import (
+	"github.com/bangumi/server/dal/utiltype"
 	"gorm.io/plugin/soft_delete"
 )
 
