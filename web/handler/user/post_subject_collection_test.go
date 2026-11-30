@@ -23,13 +23,13 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
-	"github.com/samber/lo"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/trim21/htest"
 
 	"github.com/bangumi/server/config"
 	"github.com/bangumi/server/internal/auth"
+	"github.com/bangumi/server/internal/collections"
 	"github.com/bangumi/server/internal/collections/domain/collection"
 	"github.com/bangumi/server/internal/mocks"
 	"github.com/bangumi/server/internal/model"
@@ -43,28 +43,36 @@ func TestUser_PostSubjectCollection(t *testing.T) {
 	const uid model.UserID = 1
 	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeAll}
 
-	var s = &collection.Subject{}
+	before := collections.SubjectState{SubjectID: sid, SubjectType: model.SubjectTypeAll}
 
 	a := mocks.NewAuthService(t)
 	a.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.Auth{ID: uid}, nil)
 
 	tl := mocks.NewTimelineService(t)
-	tl.EXPECT().
-		ChangeSubjectCollection(mock.Anything, mock.Anything, mock.Anything, mock.Anything,
-			mock.Anything, mock.Anything, mock.Anything).
-		Return(nil)
 
 	c := mocks.NewCollectionsRepo(t)
-	c.EXPECT().UpdateOrCreateSubjectCollection(mock.Anything, uid, subject, mock.Anything, mock.Anything, mock.Anything).
-		Run(func(ctx context.Context, userID uint32,
-			subject model.Subject, at time.Time, ip string,
-			update func(context.Context, *collection.Subject) (*collection.Subject, error)) {
-			require.Equal(t, "0.0.0.0", ip)
-			s = lo.Must(update(context.Background(), s))
-		}).
-		Return(nil)
-	c.EXPECT().GetSubjectCollection(mock.Anything, mock.Anything, mock.Anything).
-		Return(collection.UserSubjectCollection{}, nil)
+	c.EXPECT().WithQuery(mock.Anything).Return(c)
+	c.EXPECT().LockSubjectCollection(mock.Anything, uid, subject, true).Return(before, true, nil)
+	c.EXPECT().ReplaceSubjectTags(mock.Anything, uid, subject, mock.Anything, []string{"qq", "vv"}).
+		Return([]string{"qq", "vv"}, []uint32{1, 2}, nil)
+	c.EXPECT().RefreshSubjectTags(mock.Anything, sid, []uint32{1, 2}).Return(nil)
+	c.EXPECT().SaveSubjectCollection(mock.Anything, before, mock.Anything, mock.Anything, "0.0.0.0", true).
+		RunAndReturn(func(_ context.Context, _ collections.SubjectState, after collections.SubjectState,
+			_ time.Time, _ string, _ bool) (collection.UserSubjectCollection, error) {
+			require.Equal(t, "1 test_content 2", after.Comment)
+			require.EqualValues(t, []string{"qq", "vv"}, after.Tags)
+			require.EqualValues(t, 8, after.Rate)
+			require.EqualValues(t, collection.SubjectCollectionDone, after.Type)
+			require.Equal(t, collection.CollectPrivacyBan, after.Privacy,
+				"dirty comment must keep the collection shadow banned even with clean tags")
+
+			return collection.UserSubjectCollection{
+				ID: 1, Type: after.Type, Comment: after.Comment, Tags: after.Tags,
+				Rate: after.Rate, Private: after.Privacy != collection.CollectPrivacyNone,
+			}, nil
+		})
+	c.EXPECT().RefreshSubjectCollectionCount(mock.Anything, sid).Return(nil)
+	c.EXPECT().RefreshSubjectRateCount(mock.Anything, sid, uint8(0), uint8(8)).Return(nil)
 
 	d, err := dam.New(config.AppConfig{NsfwWord: "", DisableWords: "test_content", BannedDomain: ""})
 	require.NoError(t, err)
@@ -82,11 +90,6 @@ func TestUser_PostSubjectCollection(t *testing.T) {
 		}).
 		Post(fmt.Sprintf("/v0/users/-/collections/%d", sid)).
 		ExpectCode(http.StatusAccepted)
-
-	require.Equal(t, collection.CollectPrivacySelf, s.Privacy())
-	require.Equal(t, "1 test_content 2", s.Comment())
-	require.EqualValues(t, []string{"qq", "vv"}, s.Tags())
-	require.EqualValues(t, 8, s.Rate())
 }
 
 func TestUser_PostSubjectCollectionPartialData(t *testing.T) {
@@ -96,7 +99,10 @@ func TestUser_PostSubjectCollectionPartialData(t *testing.T) {
 	const comment = "original comment"
 	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeAll}
 
-	var s = &collection.Subject{}
+	state := collections.SubjectState{
+		ID: 1, SubjectID: sid, SubjectType: model.SubjectTypeAll,
+		Type: collection.SubjectCollectionDoing, Comment: comment,
+	}
 
 	a := mocks.NewAuthService(t)
 	a.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.Auth{ID: uid}, nil)
@@ -112,18 +118,28 @@ func TestUser_PostSubjectCollectionPartialData(t *testing.T) {
 		Return(nil).Once()
 
 	c := mocks.NewCollectionsRepo(t)
-	c.EXPECT().UpdateOrCreateSubjectCollection(mock.Anything, uid, subject, mock.Anything, mock.Anything, mock.Anything).
-		Run(func(ctx context.Context, userID uint32,
-			subject model.Subject, at time.Time, ip string,
-			update func(context.Context, *collection.Subject) (*collection.Subject, error)) {
-			require.Equal(t, "0.0.0.0", ip)
-			s = lo.Must(update(context.Background(), s))
-		}).
-		Return(nil)
-	c.EXPECT().GetSubjectCollection(mock.Anything, uid, sid).
-		RunAndReturn(func(context.Context, model.UserID, model.SubjectID) (collection.UserSubjectCollection, error) {
-			return collection.UserSubjectCollection{Type: s.TypeID(), Comment: s.Comment()}, nil
+	c.EXPECT().WithQuery(mock.Anything).Return(c)
+	c.EXPECT().LockSubjectCollection(mock.Anything, uid, subject, true).RunAndReturn(
+		func(_ context.Context, _ model.UserID, _ model.Subject, _ bool) (collections.SubjectState, bool, error) {
+			return state, false, nil
 		})
+	c.EXPECT().ReplaceSubjectTags(mock.Anything, uid, subject, mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ model.UserID, _ model.Subject, _ time.Time,
+			tags []string) ([]string, []uint32, error) {
+			return tags, []uint32{1}, nil
+		})
+	c.EXPECT().RefreshSubjectTags(mock.Anything, sid, []uint32{1}).Return(nil)
+	c.EXPECT().SaveSubjectCollection(mock.Anything, mock.Anything, mock.Anything, mock.Anything, "0.0.0.0", false).
+		RunAndReturn(func(_ context.Context, _ collections.SubjectState, after collections.SubjectState,
+			_ time.Time, _ string, _ bool) (collection.UserSubjectCollection, error) {
+			state = after
+			return collection.UserSubjectCollection{
+				ID: state.ID, Type: state.Type, Comment: state.Comment, Tags: state.Tags,
+				Rate: state.Rate, SubjectID: state.SubjectID,
+				Private: state.Privacy != collection.CollectPrivacyNone,
+			}, nil
+		})
+	c.EXPECT().RefreshSubjectCollectionCount(mock.Anything, sid).Return(nil).Once()
 
 	d, err := dam.New(config.AppConfig{NsfwWord: "", DisableWords: "test_content", BannedDomain: ""})
 	require.NoError(t, err)
@@ -139,9 +155,9 @@ func TestUser_PostSubjectCollectionPartialData(t *testing.T) {
 		Post(fmt.Sprintf("/v0/users/-/collections/%d", sid)).
 		ExpectCode(http.StatusAccepted)
 
-	require.Equal(t, comment, s.Comment())
-	require.EqualValues(t, []string(nil), s.Tags())
-	require.Equal(t, collection.SubjectCollectionDoing, s.TypeID())
+	require.Equal(t, comment, state.Comment)
+	require.Empty(t, state.Tags)
+	require.Equal(t, collection.SubjectCollectionDoing, state.Type)
 
 	htest.New(t, app).
 		Header(echo.HeaderAuthorization, "Bearer t").
@@ -151,9 +167,9 @@ func TestUser_PostSubjectCollectionPartialData(t *testing.T) {
 		Post(fmt.Sprintf("/v0/users/-/collections/%d", sid)).
 		ExpectCode(http.StatusAccepted)
 
-	require.Equal(t, collection.SubjectCollectionDone, s.TypeID())
-	require.Equal(t, comment, s.Comment())
-	require.EqualValues(t, []string(nil), s.Tags())
+	require.Equal(t, collection.SubjectCollectionDone, state.Type)
+	require.Equal(t, comment, state.Comment)
+	require.Empty(t, state.Tags)
 
 	htest.New(t, app).
 		Header(echo.HeaderAuthorization, "Bearer t").
@@ -163,7 +179,7 @@ func TestUser_PostSubjectCollectionPartialData(t *testing.T) {
 		Post(fmt.Sprintf("/v0/users/-/collections/%d", sid)).
 		ExpectCode(http.StatusAccepted)
 
-	require.EqualValues(t, []string{"qq", "vv"}, s.Tags())
+	require.EqualValues(t, []string{"qq", "vv"}, state.Tags)
 }
 
 func TestUser_PostSubjectCollection_badID(t *testing.T) {

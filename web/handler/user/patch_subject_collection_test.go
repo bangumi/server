@@ -23,7 +23,6 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
-	"github.com/samber/lo"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/trim21/htest"
@@ -31,6 +30,7 @@ import (
 	"github.com/bangumi/server/config"
 	"github.com/bangumi/server/domain/gerr"
 	"github.com/bangumi/server/internal/auth"
+	"github.com/bangumi/server/internal/collections"
 	"github.com/bangumi/server/internal/collections/domain/collection"
 	"github.com/bangumi/server/internal/mocks"
 	"github.com/bangumi/server/internal/model"
@@ -44,7 +44,10 @@ func TestUser_PatchSubjectCollection(t *testing.T) {
 	const uid model.UserID = 1
 	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeAll}
 
-	var s = &collection.Subject{}
+	before := collections.SubjectState{
+		ID: 1, SubjectID: sid, SubjectType: model.SubjectTypeAll,
+		Type: collection.SubjectCollectionDoing, Privacy: collection.CollectPrivacyNone,
+	}
 
 	a := mocks.NewAuthService(t)
 	a.EXPECT().GetByToken(mock.Anything, mock.Anything).
@@ -57,17 +60,28 @@ func TestUser_PatchSubjectCollection(t *testing.T) {
 		Return(nil)
 
 	c := mocks.NewCollectionsRepo(t)
-	c.EXPECT().UpdateSubjectCollection(mock.Anything, uid, subject, mock.Anything, mock.Anything, mock.Anything).
-		Run(func(ctx context.Context, userID uint32,
-			subject model.Subject, at time.Time, ip string,
-			update func(context.Context, *collection.Subject) (*collection.Subject, error)) {
-			require.Equal(t, "0.0.0.0", ip)
+	c.EXPECT().WithQuery(mock.Anything).Return(c)
+	c.EXPECT().LockSubjectCollection(mock.Anything, uid, subject, false).Return(before, false, nil)
+	c.EXPECT().ReplaceSubjectTags(mock.Anything, uid, subject, mock.Anything, []string{"qq", "vv"}).
+		Return([]string{"qq", "vv"}, []uint32{1, 2}, nil)
+	c.EXPECT().RefreshSubjectTags(mock.Anything, sid, []uint32{1, 2}).Return(nil)
+	c.EXPECT().SaveSubjectCollection(mock.Anything, before, mock.Anything, mock.Anything, "0.0.0.0", false).
+		RunAndReturn(func(_ context.Context, _ collections.SubjectState, after collections.SubjectState,
+			_ time.Time, _ string, _ bool) (collection.UserSubjectCollection, error) {
+			require.Equal(t, "1 test_content 2", after.Comment)
+			require.EqualValues(t, []string{"qq", "vv"}, after.Tags)
+			require.EqualValues(t, 8, after.Rate)
+			require.EqualValues(t, collection.SubjectCollectionDone, after.Type)
+			require.Equal(t, collection.CollectPrivacyBan, after.Privacy,
+				"dirty comment must keep the collection shadow banned even with clean tags")
 
-			s = lo.Must(update(context.Background(), s))
-		}).Return(nil)
-
-	c.EXPECT().GetSubjectCollection(mock.Anything, mock.Anything, mock.Anything).
-		Return(collection.UserSubjectCollection{}, nil)
+			return collection.UserSubjectCollection{
+				ID: 1, Type: after.Type, Comment: after.Comment, Tags: after.Tags,
+				Rate: after.Rate, Private: after.Privacy != collection.CollectPrivacyNone,
+			}, nil
+		})
+	c.EXPECT().RefreshSubjectCollectionCount(mock.Anything, sid).Return(nil)
+	c.EXPECT().RefreshSubjectRateCount(mock.Anything, sid, uint8(0), uint8(8)).Return(nil)
 
 	d, err := dam.New(config.AppConfig{NsfwWord: "", DisableWords: "test_content", BannedDomain: ""})
 	require.NoError(t, err)
@@ -85,11 +99,6 @@ func TestUser_PatchSubjectCollection(t *testing.T) {
 		}).
 		Patch(fmt.Sprintf("/v0/users/-/collections/%d", sid)).
 		ExpectCode(http.StatusNoContent)
-
-	require.Equal(t, collection.CollectPrivacySelf, s.Privacy())
-	require.Equal(t, "1 test_content 2", s.Comment())
-	require.EqualValues(t, []string{"qq", "vv"}, s.Tags())
-	require.EqualValues(t, 8, s.Rate())
 }
 
 func TestUser_PatchSubjectCollectionBannedGroup(t *testing.T) {
@@ -120,8 +129,9 @@ func TestUser_PatchToNonExistsSubjectCollection(t *testing.T) {
 	tl := mocks.NewTimelineService(t)
 
 	c := mocks.NewCollectionsRepo(t)
-	c.EXPECT().UpdateSubjectCollection(mock.Anything, uid, subject, mock.Anything, mock.Anything, mock.Anything).
-		Return(gerr.ErrSubjectNotCollected)
+	c.EXPECT().WithQuery(mock.Anything).Return(c)
+	c.EXPECT().LockSubjectCollection(mock.Anything, uid, subject, false).
+		Return(collections.SubjectState{}, false, gerr.ErrSubjectNotCollected)
 
 	d, err := dam.New(config.AppConfig{NsfwWord: "", DisableWords: "test_content", BannedDomain: ""})
 	require.NoError(t, err)

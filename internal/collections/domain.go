@@ -21,7 +21,6 @@ import (
 	"github.com/bangumi/server/dal/query"
 	"github.com/bangumi/server/internal/collections/domain/collection"
 	"github.com/bangumi/server/internal/model"
-	"github.com/bangumi/server/internal/pkg/null"
 )
 
 type Repo interface { //nolint:interfacebloat
@@ -52,17 +51,25 @@ type Repo interface { //nolint:interfacebloat
 		ctx context.Context, userID model.UserID, subjectID model.SubjectID,
 	) (collection.UserSubjectEpisodesCollection, error)
 
-	UpdateSubjectCollection(
-		ctx context.Context, userID model.UserID, subject model.Subject,
-		at time.Time, ip string,
-		update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error),
-	) error
+	LockSubjectCollection(
+		ctx context.Context, userID model.UserID, subject model.Subject, allowCreate bool,
+	) (SubjectState, bool, error)
 
-	UpdateOrCreateSubjectCollection(
+	SaveSubjectCollection(
+		ctx context.Context, before, after SubjectState,
+		at time.Time, ip string, created bool,
+	) (collection.UserSubjectCollection, error)
+
+	ReplaceSubjectTags(
 		ctx context.Context, userID model.UserID, subject model.Subject,
-		at time.Time, ip string,
-		update func(ctx context.Context, s *collection.Subject) (*collection.Subject, error),
-	) error
+		at time.Time, tags []string,
+	) ([]string, []uint32, error)
+
+	RefreshSubjectTags(ctx context.Context, subjectID model.SubjectID, affected []uint32) error
+
+	RefreshSubjectCollectionCount(ctx context.Context, subjectID model.SubjectID) error
+
+	RefreshSubjectRateCount(ctx context.Context, subjectID model.SubjectID, before, after uint8) error
 
 	UpdateEpisodeCollection(
 		ctx context.Context,
@@ -98,16 +105,4 @@ type Repo interface { //nolint:interfacebloat
 		cat collection.PersonCollectCategory,
 		limit, offset int,
 	) ([]collection.UserPersonCollection, error)
-}
-
-type Update struct {
-	IP string
-
-	Comment   null.String
-	Tags      []string // nil 表示无数据，[]string{} 表示清空tag
-	VolStatus null.Uint32
-	EpStatus  null.Uint32
-	Type      null.Null[collection.SubjectCollection]
-	Rate      null.Uint8
-	Privacy   null.Null[collection.CollectPrivacy]
 }

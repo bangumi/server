@@ -28,12 +28,14 @@ import (
 	"github.com/bangumi/server/dal/query"
 	"github.com/bangumi/server/domain/gerr"
 	"github.com/bangumi/server/internal/auth"
+	"github.com/bangumi/server/internal/collections"
 	"github.com/bangumi/server/internal/collections/domain/collection"
 	"github.com/bangumi/server/internal/episode"
 	"github.com/bangumi/server/internal/model"
 	"github.com/bangumi/server/internal/pkg/generic/set"
 	"github.com/bangumi/server/internal/pkg/generic/slice"
 	"github.com/bangumi/server/internal/pkg/logger/log"
+	"github.com/bangumi/server/internal/pkg/null"
 	"github.com/bangumi/server/internal/subject"
 )
 
@@ -149,13 +151,12 @@ func (ctl Ctrl) updateEpisodesCollectionTx(
 	return func(tx *query.Query) error {
 		collectionTx := ctl.collection.WithQuery(tx)
 
-		sc, err := collectionTx.GetSubjectCollection(ctx, u.ID, subjectID)
+		sc, _, err := collectionTx.LockSubjectCollection(ctx, u.ID, model.Subject{ID: subjectID}, false)
 		if err != nil {
-			if errors.Is(err, gerr.ErrNotFound) {
-				return gerr.ErrSubjectNotCollected
-			}
-
-			return errgo.Wrap(err, "collection.GetSubjectCollection")
+			return errgo.Wrap(err, "lock subject collection")
+		}
+		if sc.Type == collection.SubjectCollectionAll {
+			return gerr.ErrSubjectNotCollected
 		}
 
 		ec, err := collectionTx.UpdateEpisodeCollection(ctx, u.ID, subjectID, episodeIDs, t, at)
@@ -164,16 +165,10 @@ func (ctl Ctrl) updateEpisodesCollectionTx(
 		}
 
 		epStatus := len(ec)
-
-		err = collectionTx.UpdateSubjectCollection(ctx, u.ID,
-			model.Subject{ID: subjectID, TypeID: sc.SubjectType}, at, "",
-			func(ctx context.Context, s *collection.Subject) (*collection.Subject, error) {
-				s.UpdateEps(uint32(epStatus))
-				return s, nil
-			})
-		if err != nil {
+		after := collections.SubjectUpdate{Eps: null.New(uint32(epStatus))}.Apply(sc)
+		if _, err := collectionTx.SaveSubjectCollection(ctx, sc, after, at, "", false); err != nil {
 			ctl.log.Error("failed to update user collection info", zap.Error(err))
-			return errgo.Wrap(err, "collectionRepo.UpdateSubjectCollection")
+			return errgo.Wrap(err, "save subject collection")
 		}
 
 		return nil

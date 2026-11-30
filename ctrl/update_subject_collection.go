@@ -10,21 +10,21 @@
 // See the GNU Affero General Public License for more details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>
+// along with this program.  If not, see <https://www.gnu.org/licenses/>
 
 package ctrl
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/samber/lo"
 	"github.com/trim21/errgo"
 	"go.uber.org/zap"
 
-	"github.com/bangumi/server/domain/gerr"
+	"github.com/bangumi/server/dal/query"
 	"github.com/bangumi/server/internal/auth"
+	"github.com/bangumi/server/internal/collections"
 	"github.com/bangumi/server/internal/collections/domain/collection"
 	"github.com/bangumi/server/internal/model"
 	"github.com/bangumi/server/internal/pkg/null"
@@ -44,67 +44,128 @@ type UpdateCollectionRequest struct {
 	Private   null.Bool
 }
 
+type subjectCollectionUpdate struct {
+	saved   collection.UserSubjectCollection
+	before  collections.SubjectState
+	after   collections.SubjectState
+	created bool
+}
+
 func (ctl Ctrl) UpdateSubjectCollection(
 	ctx context.Context,
 	u auth.Auth,
 	subject model.Subject,
 	req UpdateCollectionRequest,
 	allowCreate bool,
-) error {
-	met := ctl.collection.UpdateSubjectCollection
-	if allowCreate {
-		met = ctl.collection.UpdateOrCreateSubjectCollection
-	}
-	err := met(ctx, u.ID, subject, time.Now(), req.IP,
-		func(ctx context.Context, s *collection.Subject) (*collection.Subject, error) {
-			if req.Comment.Set {
-				s.ShadowBan(ctl.dam.NeedReview(req.Comment.Value))
-				if e := s.UpdateComment(req.Comment.Value); e != nil {
-					return nil, e
-				}
-			}
-
-			if req.Tags != nil {
-				s.ShadowBan(lo.ContainsBy(req.Tags, ctl.dam.NeedReview))
-				if e := s.UpdateTags(req.Tags); e != nil {
-					return nil, e
-				}
-			}
-
-			switch {
-			case u.Permission.BanSubjectInterest:
-				s.ShadowBan(true)
-			case req.Private.Set && req.Private.Value:
-				s.MakePrivate()
-			case req.Private.Set:
-				s.MakePublic()
-			}
-
-			if req.VolStatus.Set {
-				s.UpdateVols(req.VolStatus.Value)
-			}
-
-			if req.EpStatus.Set {
-				s.UpdateEps(req.EpStatus.Value)
-			}
-
-			if req.Type.Set {
-				s.UpdateType(req.Type.Value)
-			}
-
-			if req.Rate.Set {
-				if e := s.UpdateRate(req.Rate.Value); e != nil {
-					return nil, e
-				}
-			}
-			return s, nil
-		},
-	)
+) (collection.UserSubjectCollection, error) {
+	update, err := ctl.buildSubjectUpdate(u, req)
 	if err != nil {
-		return err
+		return collection.UserSubjectCollection{}, err
 	}
 
-	return ctl.mayCreateTimeline(ctx, u, req, subject.ID)
+	var result subjectCollectionUpdate
+	at := time.Now()
+	err = ctl.tx.Transaction(func(tx *query.Query) error {
+		var txErr error
+		result, txErr = ctl.updateSubjectCollectionTx(
+			ctx, ctl.collection.WithQuery(tx), u.ID, subject, at, req.IP, update, allowCreate)
+		return txErr
+	})
+	if err != nil {
+		return collection.UserSubjectCollection{}, errgo.Wrap(err, "update subject collection")
+	}
+
+	ctl.refreshSubjectCounts(ctx, subject.ID, result.before, result.after, result.created)
+
+	if err := ctl.mayCreateTimeline(ctx, u, req, subject.ID, result.saved); err != nil {
+		return collection.UserSubjectCollection{}, err
+	}
+
+	return result.saved, nil
+}
+
+func (ctl Ctrl) buildSubjectUpdate(u auth.Auth, req UpdateCollectionRequest) (collections.SubjectUpdate, error) {
+	update := collections.SubjectUpdate{
+		Comment: req.Comment,
+		Vols:    req.VolStatus,
+		Eps:     req.EpStatus,
+		Type:    req.Type,
+		Rate:    req.Rate,
+		Private: req.Private,
+	}
+	if req.Tags != nil {
+		update.Tags = null.New(req.Tags)
+	}
+
+	if req.Comment.Set || req.Tags != nil {
+		ban := (req.Comment.Set && ctl.dam.NeedReview(req.Comment.Value)) ||
+			(req.Tags != nil && lo.ContainsBy(req.Tags, ctl.dam.NeedReview))
+		update.ShadowBan = null.New(ban)
+	}
+	if u.Permission.BanSubjectInterest {
+		update.ShadowBan = null.New(true)
+	}
+
+	if err := update.Normalize(); err != nil {
+		return collections.SubjectUpdate{}, err
+	}
+
+	return update, nil
+}
+
+func (ctl Ctrl) updateSubjectCollectionTx(
+	ctx context.Context,
+	repo collections.Repo,
+	userID model.UserID,
+	subject model.Subject,
+	at time.Time,
+	ip string,
+	update collections.SubjectUpdate,
+	allowCreate bool,
+) (subjectCollectionUpdate, error) {
+	before, created, err := repo.LockSubjectCollection(ctx, userID, subject, allowCreate)
+	if err != nil {
+		return subjectCollectionUpdate{}, errgo.Trace(err)
+	}
+
+	after := update.Apply(before)
+
+	if update.Tags.Set {
+		tags, affected, replaceErr := repo.ReplaceSubjectTags(ctx, userID, subject, at, after.Tags)
+		if replaceErr != nil {
+			return subjectCollectionUpdate{}, errgo.Trace(replaceErr)
+		}
+		after.Tags = tags
+
+		if len(affected) != 0 {
+			if refreshErr := repo.RefreshSubjectTags(ctx, subject.ID, affected); refreshErr != nil {
+				return subjectCollectionUpdate{}, errgo.Trace(refreshErr)
+			}
+		}
+	}
+
+	saved, err := repo.SaveSubjectCollection(ctx, before, after, at, ip, created)
+	if err != nil {
+		return subjectCollectionUpdate{}, errgo.Trace(err)
+	}
+
+	return subjectCollectionUpdate{saved: saved, before: before, after: after, created: created}, nil
+}
+
+func (ctl Ctrl) refreshSubjectCounts(
+	ctx context.Context, subjectID model.SubjectID, before, after collections.SubjectState, created bool,
+) {
+	if created || before.Type != after.Type {
+		if err := ctl.collection.RefreshSubjectCollectionCount(ctx, subjectID); err != nil {
+			ctl.log.Error("failed to update collection counts", zap.Error(err), zap.Uint32("subject_id", subjectID))
+		}
+	}
+
+	if before.Rate != after.Rate {
+		if err := ctl.collection.RefreshSubjectRateCount(ctx, subjectID, before.Rate, after.Rate); err != nil {
+			ctl.log.Error("failed to update collection counts", zap.Error(err), zap.Uint32("subject_id", subjectID))
+		}
+	}
 }
 
 func (ctl Ctrl) mayCreateTimeline(
@@ -112,17 +173,8 @@ func (ctl Ctrl) mayCreateTimeline(
 	u auth.Auth,
 	req UpdateCollectionRequest,
 	subjectID model.SubjectID,
+	collect collection.UserSubjectCollection,
 ) error {
-	collect, err := ctl.collection.GetSubjectCollection(ctx, u.ID, subjectID)
-	if err != nil {
-		if errors.Is(err, gerr.ErrSubjectNotCollected) {
-			ctl.log.Error("failed to create associated timeline, can't get collection ID",
-				zap.Error(err), zap.Uint32("user_id", u.ID), zap.Uint32("subject_id", subjectID))
-			return nil
-		}
-		return err
-	}
-
 	if collect.Private {
 		return nil
 	}

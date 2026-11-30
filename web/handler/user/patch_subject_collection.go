@@ -101,7 +101,7 @@ func (h User) updateOrCreateSubjectCollection(
 		}
 	}
 
-	return h.ctrl.UpdateSubjectCollection(c.Request().Context(), u.Auth,
+	_, err = h.ctrl.UpdateSubjectCollection(c.Request().Context(), u.Auth,
 		model.Subject{ID: subjectID, TypeID: s.TypeID},
 		ctrl.UpdateCollectionRequest{
 			IP:        u.IP,
@@ -114,4 +114,5 @@ func (h User) updateOrCreateSubjectCollection(
 			Rate:      r.Rate,
 			Private:   r.Private,
 		}, allowCreate)
+	return err
 }
