@@ -41,12 +41,13 @@ type Service interface {
 }
 
 type UserInfo struct {
-	RegTime    time.Time
-	ID         model.UserID
-	GroupID    user.GroupID
-	Permission PersonalPermission
-	Scope      Scope
-	Legacy     bool
+	RegTime       time.Time
+	ID            model.UserID
+	GroupID       user.GroupID
+	Permission    PersonalPermission
+	EmailVerified bool
+	Scope         Scope
+	Legacy        bool
 }
 
 // Auth is the basic authorization represent a user.

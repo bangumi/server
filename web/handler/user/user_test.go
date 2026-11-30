@@ -39,7 +39,7 @@ func TestUser_Get(t *testing.T) {
 	u.EXPECT().GetFullUser(mock.Anything, uid).Return(user.FullUser{ID: uid}, nil)
 
 	a := mocks.NewAuthRepo(t)
-	a.EXPECT().GetByToken(mock.Anything, "token").Return(auth.UserInfo{ID: uid}, nil)
+	a.EXPECT().GetByToken(mock.Anything, "token").Return(auth.UserInfo{ID: uid, EmailVerified: true}, nil)
 	a.EXPECT().GetPermission(mock.Anything, mock.Anything).Return(auth.Permission{}, nil)
 
 	app := test.GetWebApp(t,

@@ -71,13 +71,19 @@ func (m mysqlRepo) GetByToken(ctx context.Context, token string) (UserInfo, erro
 	}
 
 	var u struct {
-		Regdate int64
-		GroupID user.GroupID
-		ACL     string
+		Regdate             int64        `db:"regdate"`
+		GroupID             user.GroupID `db:"groupid"`
+		ACL                 string       `db:"acl"`
+		EmailVerified       uint8        `db:"email_verified"`
+		EmailVerifyDateline uint32       `db:"email_verify_dateline"`
 	}
 
-	err = m.db.QueryRowContext(ctx, `select regdate, groupid, acl from chii_members where uid = ? limit 1`, id).
-		Scan(&u.Regdate, &u.GroupID, &u.ACL)
+	err = m.db.GetContext(ctx, &u, `select m.regdate, m.groupid, m.acl,
+        coalesce(f.email_verified, 0) as email_verified,
+        coalesce(f.email_verify_dateline, 0) as email_verify_dateline
+        from chii_members m
+        left join chii_memberfields f on f.uid = m.uid
+        where m.uid = ? limit 1`, id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return UserInfo{}, gerr.ErrNotFound
@@ -94,13 +100,20 @@ func (m mysqlRepo) GetByToken(ctx context.Context, token string) (UserInfo, erro
 	scope, legacy := parseTokenScope(access.Scope)
 
 	return UserInfo{
-		RegTime:    time.Unix(u.Regdate, 0),
-		ID:         id,
-		GroupID:    u.GroupID,
-		Permission: permission,
-		Scope:      scope,
-		Legacy:     legacy,
+		RegTime:       time.Unix(u.Regdate, 0),
+		ID:            id,
+		GroupID:       u.GroupID,
+		Permission:    permission,
+		EmailVerified: isEmailVerified(u.EmailVerified, u.EmailVerifyDateline),
+		Scope:         scope,
+		Legacy:        legacy,
 	}, nil
+}
+
+// isEmailVerified follows the legacy rule: an empty verify dateline means the
+// account predates email verification and is treated as verified.
+func isEmailVerified(verified uint8, dateline uint32) bool {
+	return verified != 0 || dateline == 0
 }
 
 func parseTokenScope(scope sql.NullString) (Scope, bool) {

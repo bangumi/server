@@ -37,7 +37,7 @@ func TestCollectIndex(t *testing.T) {
 	mockIndex.EXPECT().GetIndexCollect(mock.Anything, mock.Anything, mock.Anything).Return(nil, gerr.ErrNotFound)
 	mockIndex.EXPECT().AddIndexCollect(mock.Anything, mock.Anything, mock.Anything).Return(nil)
 	mockAuth := mocks.NewAuthRepo(t)
-	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.UserInfo{ID: 6}, nil)
+	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).Return(auth.Permission{}, nil)
 
 	app := test.GetWebApp(t, test.Mock{IndexRepo: mockIndex, AuthRepo: mockAuth})
@@ -56,7 +56,7 @@ func TestUncollectIndex(t *testing.T) {
 	mockIndex.EXPECT().GetIndexCollect(mock.Anything, mock.Anything, mock.Anything).Return(nil, nil)
 	mockIndex.EXPECT().DeleteIndexCollect(mock.Anything, uint32(322), uint32(6)).Return(nil)
 	mockAuth := mocks.NewAuthRepo(t)
-	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.UserInfo{ID: 6}, nil)
+	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).Return(auth.Permission{}, nil)
 
 	app := test.GetWebApp(t, test.Mock{IndexRepo: mockIndex, AuthRepo: mockAuth})
@@ -76,7 +76,7 @@ func TestCollectIndex_PrivateNotOwner(t *testing.T) {
 		nil,
 	)
 	mockAuth := mocks.NewAuthRepo(t)
-	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.UserInfo{ID: 6}, nil)
+	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).Return(auth.Permission{}, nil)
 
 	app := test.GetWebApp(t, test.Mock{IndexRepo: mockIndex, AuthRepo: mockAuth})

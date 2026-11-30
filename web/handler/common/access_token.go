@@ -54,6 +54,10 @@ func (h Common) MiddlewareAccessTokenAuth(next echo.HandlerFunc) echo.HandlerFun
 				return res.Forbidden("account is banned")
 			}
 
+			if errors.Is(err, gerr.ErrEmailNotVerified) {
+				return res.Forbidden("you need to verify your email")
+			}
+
 			if errors.Is(err, gerr.ErrNotFound) || errors.Is(err, session.ErrExpired) {
 				return res.Unauthorized("access token has been expired or doesn't exist")
 			}

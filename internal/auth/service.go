@@ -33,7 +33,7 @@ const TokenTypeAccessToken = 1
 
 const tokenCacheTTL = 10 * time.Minute
 
-const authCacheVersion = 1
+const authCacheVersion = 2
 
 // cacheEntry marks a token as revoked so a concurrent cache miss can't write it back.
 type cacheEntry struct {
@@ -95,6 +95,10 @@ func (s service) GetByToken(ctx context.Context, token string) (Auth, error) {
 	permission := groupPermission.Merge(a.Permission)
 	if permission.BanVisit || permission.Deleted {
 		return Auth{}, gerr.ErrBanned
+	}
+
+	if !a.EmailVerified {
+		return Auth{}, gerr.ErrEmailNotVerified
 	}
 
 	return Auth{

@@ -199,7 +199,7 @@ func MockEpisodeRepo(m episode.Repo) fx.Option {
 func MockAuthRepo(m auth.Repo) fx.Option {
 	if m == nil {
 		mocker := &mocks.AuthRepo{}
-		mocker.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.UserInfo{}, nil)
+		mocker.EXPECT().GetByToken(mock.Anything, mock.Anything).Return(auth.UserInfo{EmailVerified: true}, nil)
 		mocker.EXPECT().GetPermission(mock.Anything, mock.Anything).Return(auth.Permission{}, nil)
 
 		m = mocker

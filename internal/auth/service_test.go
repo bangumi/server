@@ -42,6 +42,7 @@ func TestService_GetByToken(t *testing.T) {
 	m.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
 		Return(auth.UserInfo{
 			GroupID: 2, Permission: auth.PersonalPermission{EpEdit: lo.ToPtr(true), BanPost: lo.ToPtr(false)},
+			EmailVerified: true,
 		}, nil)
 	m.EXPECT().GetPermission(mock.Anything, user.GroupID(2)).
 		Return(auth.Permission{EpEdit: true, BanPost: true, Report: true}, nil)
@@ -90,13 +91,27 @@ func TestService_GetByTokenBanned(t *testing.T) {
 	})
 }
 
+func TestService_GetByTokenEmailNotVerified(t *testing.T) {
+	t.Parallel()
+
+	repo := mocks.NewAuthRepo(t)
+	repo.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
+		Return(auth.UserInfo{GroupID: 10}, nil)
+	repo.EXPECT().GetPermission(mock.Anything, user.GroupID(10)).Return(auth.Permission{}, nil)
+
+	s := auth.NewService(repo, mocks.NewUserRepo(t), zap.NewNop(), cache.NewNoop())
+
+	_, err := s.GetByToken(context.Background(), test.TreeHoleAccessToken)
+	require.ErrorIs(t, err, gerr.ErrEmailNotVerified)
+}
+
 func TestService_ReusesAuthCacheWithPersonalACL(t *testing.T) {
 	t.Parallel()
 
 	repo := mocks.NewAuthRepo(t)
 	repo.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
 		Return(auth.UserInfo{
-			GroupID: 10, Permission: auth.PersonalPermission{BanPost: lo.ToPtr(true)},
+			GroupID: 10, Permission: auth.PersonalPermission{BanPost: lo.ToPtr(true)}, EmailVerified: true,
 		}, nil).Once()
 	repo.EXPECT().GetPermission(mock.Anything, user.GroupID(10)).Return(auth.Permission{}, nil).Once()
 
@@ -116,7 +131,7 @@ func TestService_ReloadsLegacyCacheWithoutReplacingIt(t *testing.T) {
 	repo := mocks.NewAuthRepo(t)
 	repo.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
 		Return(auth.UserInfo{
-			GroupID: 10, Permission: auth.PersonalPermission{BanPost: lo.ToPtr(true)},
+			GroupID: 10, Permission: auth.PersonalPermission{BanPost: lo.ToPtr(true)}, EmailVerified: true,
 		}, nil).Once()
 	repo.EXPECT().GetPermission(mock.Anything, user.GroupID(10)).Return(auth.Permission{}, nil).Once()
 
@@ -140,7 +155,7 @@ func TestService_CachedEmptyACLDoesNotTriggerReload(t *testing.T) {
 		Return(auth.Permission{BanPost: true}, nil).Once()
 	cached := &authCacheStub{
 		RedisCache: cache.NewNoop(),
-		data:       []byte(`{"GroupID":10,"Permission":{},"version":1}`),
+		data:       []byte(`{"GroupID":10,"Permission":{},"EmailVerified":true,"version":2}`),
 	}
 	s := auth.NewService(repo, mocks.NewUserRepo(t), zap.NewNop(), cached)
 
@@ -184,7 +199,7 @@ func TestService_GetByTokenCacheMissUsesSetNX(t *testing.T) {
 
 	var m = mocks.NewAuthRepo(t)
 	m.EXPECT().GetByToken(mock.Anything, test.TreeHoleAccessToken).
-		Return(auth.UserInfo{GroupID: 2}, nil)
+		Return(auth.UserInfo{GroupID: 2, EmailVerified: true}, nil)
 	m.EXPECT().GetPermission(mock.Anything, user.GroupID(2)).Return(auth.Permission{}, nil)
 
 	s := auth.NewService(m, mocks.NewUserRepo(t), zap.NewNop(), c)

@@ -132,6 +132,8 @@ func (e *eventHandler) onMessage(key, value []byte) error {
 		err = e.OnPerson(ctx, key, p)
 	case "chii_members":
 		err = e.OnUserChange(ctx, key, p)
+	case "chii_memberfields":
+		err = e.OnMemberFieldChange(ctx, key, p)
 	case "chii_oauth_access_tokens":
 		err = e.OnAccessToken(ctx, p)
 	}

@@ -64,7 +64,7 @@ func TestCharacter_Get_NSFW(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 1, RegTime: time.Unix(1e9, 0)}, nil)
+		Return(auth.UserInfo{ID: 1, RegTime: time.Unix(1e9, 0), EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 

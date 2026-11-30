@@ -35,7 +35,7 @@ func TestHandler_Add_Index_Subject(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -67,7 +67,7 @@ func TestHandler_Add_Index_Subject_NoPermission(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -96,7 +96,7 @@ func TestHandler_Update_Index_Subject(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -127,7 +127,7 @@ func TestHandler_Update_Index_Subject_NoPermission(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -155,7 +155,7 @@ func TestHandler_Update_Index_Subject_NonExists(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 1}, nil)
+		Return(auth.UserInfo{ID: 1, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -185,7 +185,7 @@ func TestHandler_Delete_Index_Subject(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -212,7 +212,7 @@ func TestHandler_Delete_Index_Subject_NoPermission(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
@@ -236,7 +236,7 @@ func TestHandler_Update_Index_Invalid_Comment(t *testing.T) {
 
 	mockAuth := mocks.NewAuthRepo(t)
 	mockAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
-		Return(auth.UserInfo{ID: 6}, nil)
+		Return(auth.UserInfo{ID: 6, EmailVerified: true}, nil)
 	mockAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
 		Return(auth.Permission{}, nil)
 
