@@ -88,7 +88,7 @@ func TestHandler_Add_Index_Subject_NoPermission(t *testing.T) {
 		}).
 		Post("/v0/indices/7/subjects")
 
-	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
 func TestHandler_Update_Index_Subject(t *testing.T) {
@@ -147,7 +147,7 @@ func TestHandler_Update_Index_Subject_NoPermission(t *testing.T) {
 		}).
 		Put("/v0/indices/7/subjects/5")
 
-	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
 func TestHandler_Update_Index_Subject_NonExists(t *testing.T) {
@@ -228,7 +228,7 @@ func TestHandler_Delete_Index_Subject_NoPermission(t *testing.T) {
 		Header(echo.HeaderAuthorization, "Bearer token").
 		Delete("/v0/indices/7/subjects/5")
 
-	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
 func TestHandler_Update_Index_Invalid_Comment(t *testing.T) {

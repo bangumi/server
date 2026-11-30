@@ -266,7 +266,7 @@ func (h Handler) ensureIndexPermission(c *echo.Context, indexID uint32) (*model.
 		return nil, res.InternalError(c, err, "failed to get index")
 	}
 	if index.CreatorID != accessor.ID {
-		return nil, res.Unauthorized("you are not the creator of this index")
+		return nil, res.NotFound("index not found")
 	}
 	return &index, nil
 }
