@@ -490,8 +490,8 @@ func TestMysqlRepo_UpdateSubjectCollectionTagOrder(t *testing.T) {
 	test.RequireEnv(t, test.EnvMysql)
 	t.Parallel()
 
-	const uid model.UserID = 35100
-	const sid model.SubjectID = 13100
+	const uid model.UserID = 35200
+	const sid model.SubjectID = 13200
 	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeMusic}
 	repo, q := getRepo(t)
 	db := q.WithContext(context.Background())
@@ -541,8 +541,8 @@ func TestMysqlRepo_UpdateSubjectCollectionFailureRollsBackTags(t *testing.T) {
 	test.RequireEnv(t, test.EnvMysql)
 	t.Parallel()
 
-	const uid model.UserID = 35101
-	const sid model.SubjectID = 13101
+	const uid model.UserID = 35201
+	const sid model.SubjectID = 13201
 	subject := model.Subject{ID: sid, TypeID: model.SubjectTypeMusic}
 	repo, q := getRepo(t)
 	db := q.WithContext(context.Background())
