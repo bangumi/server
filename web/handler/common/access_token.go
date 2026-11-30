@@ -50,6 +50,10 @@ func (h Common) MiddlewareAccessTokenAuth(next echo.HandlerFunc) echo.HandlerFun
 
 		auth, err := h.auth.GetByToken(c.Request().Context(), token)
 		if err != nil {
+			if errors.Is(err, gerr.ErrBanned) {
+				return res.Forbidden("account is banned")
+			}
+
 			if errors.Is(err, gerr.ErrNotFound) || errors.Is(err, session.ErrExpired) {
 				return res.Unauthorized("access token has been expired or doesn't exist")
 			}

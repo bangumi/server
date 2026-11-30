@@ -108,6 +108,24 @@ func TestHandler_GetIndex_Deleted(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
+func TestHandler_GetIndex_Banned(t *testing.T) {
+	t.Parallel()
+
+	mAuth := mocks.NewAuthRepo(t)
+	mAuth.EXPECT().GetByToken(mock.Anything, mock.Anything).
+		Return(auth.UserInfo{ID: 6}, nil)
+	mAuth.EXPECT().GetPermission(mock.Anything, mock.Anything).
+		Return(auth.Permission{BanVisit: true}, nil)
+
+	app := test.GetWebApp(t, test.Mock{AuthRepo: mAuth})
+
+	resp := htest.New(t, app).
+		Header(echo.HeaderAuthorization, "Bearer token").
+		Get("/v0/indices/7")
+
+	require.Equal(t, http.StatusForbidden, resp.StatusCode)
+}
+
 func TestHandler_NewIndex_NoPermission(t *testing.T) {
 	t.Parallel()
 
@@ -168,7 +186,7 @@ func TestHandler_UpdateIndex_NoPermission(t *testing.T) {
 		}).
 		Put("/v0/indices/7")
 
-	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
 func TestHandler_UpdateIndex_With_Permission(t *testing.T) {
