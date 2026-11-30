@@ -29,6 +29,8 @@ import (
 )
 
 func TestDetailForInternalError(t *testing.T) {
+	t.Parallel()
+
 	old := env.Production
 	t.Cleanup(func() { env.Production = old })
 
