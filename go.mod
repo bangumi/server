@@ -1,6 +1,6 @@
 module github.com/bangumi/server
 
-go 1.26.11
+go 1.27.4
 
 tool github.com/vektra/mockery/v3
 
