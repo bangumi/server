@@ -73,3 +73,14 @@ func TestSubjectUpdateNormalize_Validate(t *testing.T) {
 	u = collections.SubjectUpdate{Type: null.New(collection.SubjectCollectionWish)}
 	require.NoError(t, u.Normalize())
 }
+
+func TestSubjectUpdateApply_ClearsRateWhenSwitchingToWish(t *testing.T) {
+	t.Parallel()
+
+	before := collections.SubjectState{Type: collection.SubjectCollectionDoing, Rate: 8}
+	u := collections.SubjectUpdate{Type: null.New(collection.SubjectCollectionWish)}
+
+	after := u.Apply(before)
+	require.Equal(t, collection.SubjectCollectionWish, after.Type)
+	require.Zero(t, after.Rate)
+}

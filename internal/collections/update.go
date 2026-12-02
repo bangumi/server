@@ -122,11 +122,10 @@ func (u SubjectUpdate) Apply(cur SubjectState) SubjectState {
 		next.Type = u.Type.Value
 	}
 
-	if u.Rate.Set {
+	if next.Type == collection.SubjectCollectionWish {
+		next.Rate = 0
+	} else if u.Rate.Set {
 		next.Rate = u.Rate.Value
-		if next.Type == collection.SubjectCollectionWish {
-			next.Rate = 0
-		}
 	}
 
 	if u.ShadowBan.Set {
