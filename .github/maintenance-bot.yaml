@@ -1,0 +1,33 @@
+# Migrated from .github/mergify.yml by maintenance-bot
+merge_queue:
+  max_parallel_checks: 1
+  queued_label: ci:queued
+  dequeued_label: ci:dequeued
+queue_rules:
+  - name: renovate
+    update_method: merge
+pull_request_rules:
+  - name: label conflicts
+    conditions:
+      - conflict
+    actions:
+      label:
+        toggle:
+          - conflict
+  - name: Automatic merge on approval
+    conditions:
+      - or:
+          - approved-count >= 1
+          - label == ci:auto-merge
+      - not:
+          and:
+            - head =* renovate/lockfile-maintenance-*
+            - created-at < 24h ago
+      - base == master
+      - check[docker] == success
+      - check[test] == success
+      - check[lint] == success
+      - check[lint-review] == success
+    actions:
+      queue:
+        name: renovate
