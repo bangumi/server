@@ -66,6 +66,9 @@ func GetPageQuerySoftLimit(c *echo.Context, defaultLimit int, maxLimit int) (Pag
 		if q.Offset < 0 {
 			return q, res.BadRequest("offset should be greater than or equal to 0")
 		}
+		if q.Offset > MaxPageOffset {
+			return q, res.BadRequest("offset should be less than or equal to " + strconv.Itoa(MaxPageOffset))
+		}
 	}
 
 	return q, nil
@@ -100,6 +103,9 @@ func GetPageQuery(c *echo.Context, defaultLimit int, maxLimit int) (PageQuery, e
 		if q.Offset < 0 {
 			return q, res.BadRequest("offset should be greater than or equal to 0")
 		}
+		if q.Offset > MaxPageOffset {
+			return q, res.BadRequest("offset should be less than or equal to " + strconv.Itoa(MaxPageOffset))
+		}
 	}
 
 	return q, nil
@@ -107,6 +113,7 @@ func GetPageQuery(c *echo.Context, defaultLimit int, maxLimit int) (PageQuery, e
 
 const DefaultPageLimit = 30
 const DefaultMaxPageLimit = 100
+const MaxPageOffset = 1000
 
 const EpisodeDefaultLimit = 100
 const EpisodeMaxLimit = 1000
