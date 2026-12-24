@@ -15,9 +15,6 @@ import (
 	"github.com/bangumi/server/web/res"
 )
 
-const defaultLimit = 10
-const maxLimit = 20
-
 type Req struct {
 	Keyword string    `json:"keyword"`
 	Filter  ReqFilter `json:"filter"`
@@ -33,7 +30,7 @@ type hit struct {
 
 //nolint:funlen
 func (c *client) Handle(ctx *echo.Context) error {
-	q, err := req.GetPageQuerySoftLimit(ctx, defaultLimit, maxLimit)
+	q, err := req.GetSearchPageQuery(ctx)
 	if err != nil {
 		return err
 	}

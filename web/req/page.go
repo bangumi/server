@@ -22,6 +22,16 @@ import (
 	"github.com/bangumi/server/web/res"
 )
 
+const (
+	defaultPageLimit    = 30
+	maxPageLimit        = 100
+	episodeDefaultLimit = 100
+	episodeMaxLimit     = 1000
+	searchDefaultLimit  = 10
+	searchMaxLimit      = 20
+	maxPageOffset       = 1000
+)
+
 type PageQuery struct {
 	Limit  int
 	Offset int
@@ -35,46 +45,31 @@ func (q PageQuery) Check(count int64) error {
 	return nil
 }
 
-// GetPageQuerySoftLimit apply soft limit on query without error.
-func GetPageQuerySoftLimit(c *echo.Context, defaultLimit int, maxLimit int) (PageQuery, error) {
-	q := PageQuery{Limit: defaultLimit}
-	var err error
-
-	raw := c.QueryParam("limit")
-	if raw != "" {
-		q.Limit, err = strconv.Atoi(raw)
-		if err != nil {
-			return q, res.BadRequest("can't parse query args limit as int: " + strconv.Quote(raw))
-		}
-
-		if q.Limit <= 0 {
-			return q, res.BadRequest("limit should be greater than zero")
-		}
-
-		if q.Limit > maxLimit {
-			q.Limit = maxLimit
-		}
-	}
-
-	raw = c.QueryParam("offset")
-	if raw != "" {
-		q.Offset, err = strconv.Atoi(raw)
-		if err != nil {
-			return q, res.BadRequest("can't parse query args offset as int: " + strconv.Quote(raw))
-		}
-
-		if q.Offset < 0 {
-			return q, res.BadRequest("offset should be greater than or equal to 0")
-		}
-		if q.Offset > MaxPageOffset {
-			return q, res.BadRequest("offset should be less than or equal to " + strconv.Itoa(MaxPageOffset))
-		}
-	}
-
-	return q, nil
+func GetPageQuery(c *echo.Context) (PageQuery, error) {
+	return parsePageQuery(c, defaultPageLimit, maxPageLimit, false /* softLimit */)
 }
 
-func GetPageQuery(c *echo.Context, defaultLimit int, maxLimit int) (PageQuery, error) {
+func GetEpisodePageQuery(c *echo.Context) (PageQuery, error) {
+	return parsePageQuery(c, episodeDefaultLimit, episodeMaxLimit, false /* softLimit */)
+}
+
+func GetBrowsePageQuery(c *echo.Context) (PageQuery, error) {
+	q, err := GetPageQuery(c)
+	if err != nil {
+		return q, err
+	}
+	return q, q.Check(maxPageOffset)
+}
+
+func GetSearchPageQuery(c *echo.Context) (PageQuery, error) {
+	q, err := parsePageQuery(c, searchDefaultLimit, searchMaxLimit, true /* softLimit */)
+	if err != nil {
+		return q, err
+	}
+	return q, q.Check(maxPageOffset)
+}
+
+func parsePageQuery(c *echo.Context, defaultLimit, maxLimit int, softLimit bool) (PageQuery, error) {
 	q := PageQuery{Limit: defaultLimit}
 	var err error
 
@@ -85,12 +80,15 @@ func GetPageQuery(c *echo.Context, defaultLimit int, maxLimit int) (PageQuery, e
 			return q, res.BadRequest("can't parse query args limit as int: " + strconv.Quote(raw))
 		}
 
-		if q.Limit > maxLimit {
+		if !softLimit && q.Limit > maxLimit {
 			return q, res.BadRequest("limit should less equal than " + strconv.Itoa(maxLimit))
 		}
 		if q.Limit <= 0 {
 			return q, res.BadRequest("limit should be greater than zero")
 		}
+		if softLimit {
+			q.Limit = min(q.Limit, maxLimit)
+		}
 	}
 
 	raw = c.QueryParam("offset")
@@ -103,17 +101,7 @@ func GetPageQuery(c *echo.Context, defaultLimit int, maxLimit int) (PageQuery, e
 		if q.Offset < 0 {
 			return q, res.BadRequest("offset should be greater than or equal to 0")
 		}
-		if q.Offset > MaxPageOffset {
-			return q, res.BadRequest("offset should be less than or equal to " + strconv.Itoa(MaxPageOffset))
-		}
 	}
 
 	return q, nil
 }
-
-const DefaultPageLimit = 30
-const DefaultMaxPageLimit = 100
-const MaxPageOffset = 1000
-
-const EpisodeDefaultLimit = 100
-const EpisodeMaxLimit = 1000

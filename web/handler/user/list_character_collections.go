@@ -31,7 +31,7 @@ import (
 )
 
 func (h User) ListCharacterCollection(c *echo.Context) error {
-	page, err := req.GetPageQuery(c, req.DefaultPageLimit, req.DefaultMaxPageLimit)
+	page, err := req.GetPageQuery(c)
 	if err != nil {
 		return err
 	}

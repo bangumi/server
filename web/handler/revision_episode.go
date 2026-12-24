@@ -57,7 +57,7 @@ func (h Handler) GetEpisodeRevision(c *echo.Context) error {
 }
 
 func (h Handler) ListEpisodeRevision(c *echo.Context) error {
-	page, err := req.GetPageQuery(c, req.DefaultPageLimit, req.DefaultMaxPageLimit)
+	page, err := req.GetPageQuery(c)
 	if err != nil {
 		return err
 	}
