@@ -4,6 +4,7 @@ required:
   - name
   - name_cn
   - short_summary
+  - nsfw
   - tags
   - score
   - type
@@ -32,6 +33,10 @@ properties:
     title: Summary
     type: string
     description: 截短后的条目描述。
+  nsfw:
+    title: Nsfw
+    type: boolean
+    description: 条目是否带有 NSFW 标记。
   date:
     title: Date
     type: string

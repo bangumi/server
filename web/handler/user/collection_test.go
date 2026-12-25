@@ -51,7 +51,7 @@ func TestUser_ListCollection(t *testing.T) {
 
 	s := mocks.NewSubjectRepo(t)
 	s.EXPECT().GetByIDs(mock.Anything, mock.Anything, mock.Anything).Return(map[model.SubjectID]model.Subject{
-		subjectID: {Name: "v"},
+		subjectID: {Name: "v", NSFW: true},
 	}, nil)
 
 	app := test.GetWebApp(t, test.Mock{UserRepo: m, CollectionRepo: c, SubjectRepo: s})
@@ -76,6 +76,7 @@ func TestUser_ListCollection(t *testing.T) {
 
 	require.Equal(t, subjectID, data[0].SubjectID, resp.BodyString())
 	require.Equal(t, "v", data[0].Subject.Name, resp.BodyString())
+	require.True(t, data[0].Subject.NSFW, resp.BodyString())
 }
 
 func TestUser_GetSubjectCollection(t *testing.T) {
@@ -105,6 +106,14 @@ func TestUser_GetSubjectCollection(t *testing.T) {
 
 	require.Equal(t, subjectID, r.SubjectID, resp.BodyString())
 	require.Equal(t, "v", r.Subject.Name, resp.BodyString())
+
+	// Decoding into a bool alone cannot distinguish false from a missing field.
+	var body struct {
+		Subject map[string]any `json:"subject"`
+	}
+	require.NoError(t, json.Unmarshal(resp.Body, &body))
+	require.Contains(t, body.Subject, "nsfw")
+	require.Equal(t, false, body.Subject["nsfw"])
 }
 
 func TestUser_ListSubjectCollection_other_user(t *testing.T) {
