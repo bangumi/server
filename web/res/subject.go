@@ -78,6 +78,7 @@ type SlimSubjectV0 struct {
 	Volumes         uint32            `json:"volumes"`
 	CollectionTotal uint32            `json:"collection_total"`
 	Rank            uint32            `json:"rank"`
+	NSFW            bool              `json:"nsfw"`
 }
 
 func ToSlimSubjectV0(s model.Subject) SlimSubjectV0 {
@@ -106,6 +107,7 @@ func ToSlimSubjectV0(s model.Subject) SlimSubjectV0 {
 		Rank:            s.Rating.Rank,
 		Score:           s.Rating.Score,
 		Type:            s.TypeID,
+		NSFW:            s.NSFW,
 	}
 }
 
