@@ -74,7 +74,7 @@ func (h User) GetSubjectEpisodeCollection(c *echo.Context) error {
 		return err
 	}
 
-	page, err := req.GetPageQuery(c, req.EpisodeDefaultLimit, req.EpisodeMaxLimit)
+	page, err := req.GetEpisodePageQuery(c)
 	if err != nil {
 		return err
 	}

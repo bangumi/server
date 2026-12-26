@@ -165,7 +165,7 @@ func (h Handler) GetIndexSubjects(c *echo.Context) error {
 		return errgo.Wrap(err, "invalid query `type` for subject type")
 	}
 
-	page, err := req.GetPageQuery(c, req.DefaultPageLimit, req.DefaultMaxPageLimit)
+	page, err := req.GetPageQuery(c)
 	if err != nil {
 		return err
 	}

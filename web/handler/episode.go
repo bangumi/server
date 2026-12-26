@@ -66,7 +66,7 @@ func (h Handler) GetEpisode(c *echo.Context) error {
 func (h Handler) ListEpisode(c *echo.Context) error {
 	u := accessor.GetFromCtx(c)
 
-	page, err := req.GetPageQuery(c, req.EpisodeDefaultLimit, req.EpisodeMaxLimit)
+	page, err := req.GetEpisodePageQuery(c)
 	if err != nil {
 		return err
 	}

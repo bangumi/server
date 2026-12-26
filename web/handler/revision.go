@@ -33,7 +33,7 @@ import (
 )
 
 func (h Handler) ListPersonRevision(c *echo.Context) error {
-	page, err := req.GetPageQuery(c, req.DefaultPageLimit, req.DefaultMaxPageLimit)
+	page, err := req.GetPageQuery(c)
 	if err != nil {
 		return err
 	}
@@ -114,7 +114,7 @@ func (h Handler) GetPersonRevision(c *echo.Context) error {
 }
 
 func (h Handler) ListCharacterRevision(c *echo.Context) error {
-	page, err := req.GetPageQuery(c, req.DefaultPageLimit, req.DefaultMaxPageLimit)
+	page, err := req.GetPageQuery(c)
 	if err != nil {
 		return err
 	}
@@ -198,7 +198,7 @@ func (h Handler) GetCharacterRevision(c *echo.Context) error {
 }
 
 func (h Handler) ListSubjectRevision(c *echo.Context) error {
-	page, err := req.GetPageQuery(c, req.DefaultPageLimit, req.DefaultMaxPageLimit)
+	page, err := req.GetPageQuery(c)
 	if err != nil {
 		return err
 	}
